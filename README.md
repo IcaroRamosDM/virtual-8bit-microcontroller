@@ -8,11 +8,11 @@ A learning project that implements an 8-bit virtual microcontroller in C and exe
 
 Write Assembly, assemble, run, step, and inspect the simulated CPU in one offline application. VM8 Studio includes an editor with line numbers and syntax colors, breakpoints, registers, memory, bytecode inspection, virtual input/output, an execution log, two examples, and searchable help with detailed instruction explanations.
 
-Download **VM8 Studio 1.1.1** from [GitHub Releases](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/releases/tag/v1.1.1). Choose the package for your system:
+Download **VM8 Studio 1.1.2** from [GitHub Releases](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/releases/tag/v1.1.2). Choose the package for your system:
 
-- **Windows x64:** download `vm8-studio.exe` and double-click it.
-- **Ubuntu/Debian x86-64:** open `vm8-studio_1.1.1-1_amd64.deb` with the graphical software installer, install it, then search for **VM8 Studio** in the application menu. No terminal is needed for normal use.
-- **Linux x86-64:** download `VM8_Studio-x86_64.AppImage`, enable execution if needed, and double-click it. The portable build targets glibc 2.36+ with X11 or XWayland; it is not Ubuntu-specific.
+- **Windows x64:** download [`vm8-studio.exe`](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/releases/download/v1.1.2/vm8-studio.exe) and double-click it.
+- **Ubuntu/Debian x86-64:** download [`vm8-studio_1.1.2-1_amd64.deb`](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/releases/download/v1.1.2/vm8-studio_1.1.2-1_amd64.deb), open it with the graphical software installer, install it, then search for **VM8 Studio** in the application menu. No terminal is needed for normal use.
+- **Linux x86-64:** download [`VM8_Studio-x86_64.AppImage`](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/releases/download/v1.1.2/VM8_Studio-x86_64.AppImage), enable execution if needed, and double-click it. The portable build targets glibc 2.36+ with X11 or XWayland; it is not Ubuntu-specific.
 
 No compiler, terminal, WSL, Python, or Internet connection is needed by the person running Studio. The application embeds the assembler, simulator, examples, reference, and license. Source files can be opened and saved anywhere writable. The separate command-line programs below remain available for terminal workflows.
 
