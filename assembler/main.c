@@ -102,8 +102,14 @@ int main(int argument_count, char *arguments[])
          second_pass_result.instruction_count,
          second_pass_result.program_size);
 
+  if (second_pass_result.program_size == 0)
+  {
+    fprintf(stderr, "%s: program is empty. Add an instruction such as HALT.\n", input_path);
+    return EXIT_FAILURE;
+  }
+
   const bool output_written =
-      binary_writer_write(output_path, program, second_pass_result.program_size);
+      binary_writer_write(input_path, output_path, program, second_pass_result.program_size);
 
   if (!output_written)
   {

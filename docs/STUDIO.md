@@ -9,16 +9,16 @@ Download the files attached to [GitHub Releases](https://github.com/IcaroRamosDM
 | Computer | Copy this one file | Start it |
 | --- | --- | --- |
 | Windows x64 | `build/studio-windows/vm8-studio.exe` | Double-click the `.exe`. |
-| Ubuntu/Debian x86-64 desktop | `build/studio-linux/vm8-studio_1.1.1-1_amd64.deb` | Open with the graphical software installer, install, then search for **VM8 Studio**. |
+| Ubuntu/Debian x86-64 desktop | `build/studio-linux/vm8-studio_1.1.2-1_amd64.deb` | Open with the graphical software installer, install, then search for **VM8 Studio**. |
 | Linux x86-64 desktop | `build/studio-linux/VM8_Studio-x86_64.AppImage` | Allow execution if necessary, then double-click the AppImage. |
 
 Choose the package for the target operating system. The host is 64-bit; the simulated microcontroller is still 8-bit. ARM computers, 32-bit operating systems, macOS, and non-glibc Linux distributions are not targets of these builds.
 
-The paths above describe desktop release 1.1.1.
+The paths above describe desktop release 1.1.2.
 
 ### Application icons
 
-Version 1.1.1 embeds the program icon in the Windows executable and in the
+Since version 1.1.1, Studio embeds the program icon in the Windows executable and in the
 running application on both platforms. Linux launchers identify its window
 class and install both SVG and PNG icons. This covers the installed menu
 entry and lets desktop environments associate it with the running window.
@@ -181,11 +181,11 @@ Pause while the program is running, wait a few seconds, then continue with Run. 
 
 **Speed** selects one, 16, or 128 instructions per approximately 20 ms interface update. This is a visualization rate, not a model of real hardware clock frequency. The CPU's existing cycle model still counts one cycle per attempted instruction.
 
-**Trace** enables per-instruction rows in the event log. The log retains a bounded amount of text, discarding old rows when necessary. **Clear** clears only the log. Live memory includes ordinary RAM, decoded I/O, and the stack; the bytecode tab shows the originally assembled image, not later self-modifications to live memory.
+**Trace** controls instruction rows for both **Run** and **Step**. Rows appear before the message that reports a breakpoint. The log retains a bounded amount of text, discarding old rows when necessary. **Clear** clears only the log. Live memory includes ordinary RAM, decoded I/O, and the stack; the bytecode tab shows the originally assembled image, not later self-modifications to live memory.
 
 ## Help, errors, and safeguards
 
-Press **F1** and select an instruction on the left. Each instruction has its syntax, opcode, byte length, compact effect notation, plain-language explanation, flag behavior, and examples from the CLI's maintained reference. Search also finds terms inside topics, such as `carry`, `borrow`, `stack`, `.EQU`, and `memory`. The full CLI reference and the detailed English system guide are embedded too.
+Press **F1** and select an instruction on the left. Each instruction has its syntax, opcode, byte length, compact effect notation, plain-language explanation, flag behavior, and examples from the CLI's maintained reference. Search also finds terms inside topics, such as `carry`, `borrow`, `stack`, `.EQU`, and `memory`. Each example includes an expected result and cycle count. Select **System guide (English)** or **Guia em português** to read either guide offline. The terminal workflow is in **Full command reference**.
 
 For example, `LDI A, 0x2A` puts a literal value into A; `LDA 0x2A` reads a value from memory address `0x2A`. Search for LDI and LDA to compare their reference entries.
 
@@ -198,7 +198,9 @@ loop:
   JMP loop
 ```
 
-You can inspect the state, change the program, reset, or Run again. This limit is independent of the 238-byte program capacity. The editor accepts source files up to 64 KiB, with at most 255 bytes per physical Assembly line; comments and symbol spelling consume host memory, not simulated program bytes.
+You can inspect the state, change the program, reset, or Run again. This limit is independent of the 238-byte program capacity. Studio accepts up to 65,536 UTF-8 bytes. Each physical source line may contain up to 255 bytes excluding LF or CRLF. A leading UTF-8 BOM is optional. The editor saves LF and rejects isolated CR, NUL and malformed UTF-8. Oversized pastes leave the selected text intact. For older files larger than the limit, keep the original and shorten a separate copy in a text editor before opening it.
+
+Choose a binary destination distinct from the source. The **PREVIOUS** indicator identifies CPU data from a prior assembly while editing. Use **Ctrl+Enter** in the editor to assemble the current source. Enter in the clock field applies its value.
 
 Closing the window, loading an example, or replacing edited source prompts to Save, Discard, or Cancel. Programs are saved only when requested. The application's directory can be read-only; source files may be saved elsewhere.
 
@@ -214,7 +216,7 @@ sudo apt install --no-install-recommends \
   build-essential cmake python3 pkg-config ca-certificates curl \
   gcc-mingw-w64-x86-64-win32 g++-mingw-w64-x86-64-win32 \
   libx11-dev libxext-dev libxft-dev libxinerama-dev libxcursor-dev \
-  squashfs-tools xvfb xauth dpkg-dev desktop-file-utils xdg-user-dirs
+  squashfs-tools xvfb xauth x11-utils libxtst6 dpkg-dev desktop-file-utils xdg-user-dirs
 ```
 
 The portable build requires **PRoot 5.4.0 or newer**. Ubuntu 24.04's PRoot 5.1.0

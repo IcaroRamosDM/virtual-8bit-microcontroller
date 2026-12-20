@@ -191,6 +191,7 @@ studio-test: studio-linux studio-timing-test studio-file-test
 	mkdir -p build/studio-smoke
 	./build/studio-linux/vm8-studio --self-test
 	xvfb-run -a -s '-screen 0 1600x1000x24' ./build/studio-linux/vm8-studio --ui-smoke-test build/studio-smoke
+	xvfb-run -a python3 -B tests/test_studio_shortcuts.py ./build/studio-linux/vm8-studio
 
 .PHONY: all assembler assemble assemble-popcount inspect inspect-popcount run run-bin run-popcount trace trace-bin trace-popcount monitor monitor-bin monitor-popcount test help linux windows windows-test-build release clean
 
@@ -400,6 +401,7 @@ test: $(TARGET) assemble assemble-popcount $(TEST_TARGETS) $(PROCESS_TEST_SCRIPT
 	./$(SECOND_PASS_TEST_TARGET)
 	./$(BINARY_WRITER_TEST_TARGET)
 	bash $(PROCESS_TEST_SCRIPT)
+	python3 -B tests/test_assembler_files.py
 
 help: $(TARGET)
 	./$(TARGET) help

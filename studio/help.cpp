@@ -105,14 +105,15 @@ Speed
   not the CPU clock. See "Clock and execution time" for both timers.
 
 Trace
-  Include one row per attempted instruction in the event log.
+  Include one row per attempted instruction in Run and Step.
   Log storage is bounded; old rows are discarded when it fills.
 
 File / New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S)
-  Work with .asm text files. Closing or replacing an edited document
+  Use UTF-8 with LF or CRLF, up to 65536 bytes and 255 bytes per line.
+  Oversized pastes leave your selection intact. Closing an edited file
   asks whether to save, discard, or cancel.
 File / Export binary
-  Save the assembled VM8 bytecode for use with the CLI or another VM8.
+  Choose a file distinct from your source to save the VM8 bytecode.
   This .bin is not a Windows/Linux executable.
 
 Edit / Find (Ctrl+F) searches the source. F1 opens this offline help.
@@ -205,7 +206,8 @@ TRY IT
            "This is the embedded CLI reference. Its Make commands are for developers;\n"
            "use the Studio buttons for the equivalent actions, without installing Make.\n\n") +
            reference});
-  entries_.push_back({"How the system works", system_guide});
+  entries_.push_back({"System guide (English)", system_guide});
+  entries_.push_back({"Guia em português", system_guide_pt});
   entries_.push_back(
       {"About and licenses",
        std::string("VM8 Studio - Virtual 8-bit Microcontroller\n\n"

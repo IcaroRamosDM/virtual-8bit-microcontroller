@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - name: Install native build tools
         run: |
           sudo apt-get update
@@ -21,4 +23,24 @@ jobs:
       - name: CPU, assembler and command-line tests
         run: make -j2 test
       - name: Check changes for whitespace errors
-        run: git diff --check HEAD
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git diff --check "$BASE" HEAD
+          else
+            git show --check --format= HEAD
+          fi
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install desktop build and virtual display tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake python3 pkg-config curl \
+            libx11-dev libxext-dev libxft-dev libxinerama-dev libxcursor-dev \
+            libxtst6 xvfb xauth x11-utils fonts-dejavu-core
+      - name: Desktop, editor and packaging tool tests
+        run: make studio-test studio-desktop-test studio-build-tools-test

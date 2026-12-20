@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import fcntl
 from pathlib import Path
 import shlex
@@ -118,6 +119,33 @@ def build_dependencies(platform):
     return prefix
 
 
+def offline_guide(path):
+    """Turn the guide's Markdown subset into readable monospaced help."""
+    lines = []
+    in_code = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("```"):
+            in_code = not in_code
+        elif in_code:
+            lines.append("    " + line if line else "")
+        elif line.startswith("[") and "](HOW_IT_WORKS" in line:
+            continue
+        elif re.fullmatch(r"[| :\-]+", line):
+            continue
+        else:
+            line = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", line)
+            line = line.replace("`", "").replace("**", "")
+            if line.startswith("#"):
+                line = line.lstrip("# ").upper()
+                lines.append(line)
+                lines.append("─" * min(len(line), 72))
+            elif line.startswith("|"):
+                lines.append("   ·   ".join(c.strip() for c in line.strip("|").split("|")))
+            else:
+                lines.append(line)
+    return "\n".join(lines)
+
+
 def assets(platform):
     output = ROOT / "build" / f"studio-{platform}" / "generated"
     output.mkdir(parents=True, exist_ok=True)
@@ -126,7 +154,8 @@ def assets(platform):
         "help_reference": help_text,
         "demo_source": (ROOT / "programs/demo.asm").read_text(),
         "popcount_source": (ROOT / "programs/popcount.asm").read_text(),
-        "system_guide": (ROOT / "docs/HOW_IT_WORKS.md").read_text(),
+        "system_guide": offline_guide(ROOT / "docs/HOW_IT_WORKS.md"),
+        "system_guide_pt": offline_guide(ROOT / "docs/HOW_IT_WORKS.pt-BR.md"),
         "project_license": (ROOT / "LICENSE").read_text(),
         "third_party_notices": "\n\n".join(
             name + "\n" + (DEPS / f"fltk-{VERSION}" / name).read_text(errors="replace")

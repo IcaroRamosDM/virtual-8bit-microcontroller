@@ -266,9 +266,24 @@ void cli_write_help(FILE *stream)
 
   fprintf(stream, "  NOP             Opcode: 0x%02X | Size: 1 byte\n", (unsigned int)OPCODE_NOP);
   cli_help_puts(stream, "    Effect: Performs no data operation.");
+  cli_help_puts(stream,
+                "    Explanation: Advance PC by one while leaving both registers unchanged.");
+  cli_help_puts(stream, "    Flags: Z and C are unchanged.");
+  cli_help_puts(stream, "    Assembly example: NOP");
+  fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_NOP);
+  cli_help_puts(stream, "    Example result: PC 0x00 becomes 0x01.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
+  cli_help_puts(stream, "");
 
   fprintf(stream, "  HALT            Opcode: 0x%02X | Size: 1 byte\n", (unsigned int)OPCODE_HALT);
   cli_help_puts(stream, "    Effect: Stops program execution.");
+  cli_help_puts(stream, "    Explanation: Advance PC by one and halt. Reset to restart.");
+  cli_help_puts(stream, "    Flags: Z and C are unchanged.");
+  cli_help_puts(stream, "    Assembly example: HALT");
+  fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_HALT);
+  cli_help_puts(stream, "    Example result: PC 0x00 becomes 0x01 and the CPU halts.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
+  cli_help_puts(stream, "");
 
   fprintf(stream,
           "  LDI A, imm8     Opcode: 0x%02X | Size: 2 bytes\n",
@@ -278,6 +293,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z is set if the value is zero; C is unchanged.");
   cli_help_puts(stream, "    Assembly example: LDI A, 0xA5");
   fprintf(stream, "    Encoding example: 0x%02X 0xA5\n", (unsigned int)OPCODE_LOAD_IMMEDIATE_A);
+  cli_help_puts(stream, "    Example result: A = 0xA5, Z = 0.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -288,6 +305,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z is set if the value is zero; C is unchanged.");
   cli_help_puts(stream, "    Assembly example: LDI B, 0x5A");
   fprintf(stream, "    Encoding example: 0x%02X 0x5A\n", (unsigned int)OPCODE_LOAD_IMMEDIATE_B);
+  cli_help_puts(stream, "    Example result: B = 0x5A, Z = 0.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -299,6 +318,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z reports a zero result; C reports unsigned overflow.");
   cli_help_puts(stream, "    Assembly example: ADD A, B");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_ADD_A_B);
+  cli_help_puts(stream, "    Example result: A = 255, B = 1 gives A = 0, Z = 1, C = 1.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -312,6 +333,8 @@ void cli_write_help(FILE *stream)
                 "C is set when the original A is less than B.");
   cli_help_puts(stream, "    Assembly example: SUB A, B");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_SUB_A_B);
+  cli_help_puts(stream, "    Example result: A = 0, B = 1 gives A = 255, Z = 0, C = 1.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -323,6 +346,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z reports a zero result; C is cleared.");
   cli_help_puts(stream, "    Assembly example: AND A, B");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_AND_A_B);
+  cli_help_puts(stream, "    Example result: A = 0xA5, B = 0x0F gives A = 0x05.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream, "  OR A, B         Opcode: 0x%02X | Size: 1 byte\n", (unsigned int)OPCODE_OR_A_B);
@@ -332,6 +357,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z reports a zero result; C is cleared.");
   cli_help_puts(stream, "    Assembly example: OR A, B");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_OR_A_B);
+  cli_help_puts(stream, "    Example result: A = 0xA0, B = 0x05 gives A = 0xA5.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -343,6 +370,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z reports a zero result; C is cleared.");
   cli_help_puts(stream, "    Assembly example: XOR A, B");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_XOR_A_B);
+  cli_help_puts(stream, "    Example result: A = 0xA5, B = 0xFF gives A = 0x5A.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream, "  NOT A           Opcode: 0x%02X | Size: 1 byte\n", (unsigned int)OPCODE_NOT_A);
@@ -352,6 +381,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z reports a zero result; C is cleared.");
   cli_help_puts(stream, "    Assembly example: NOT A");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_NOT_A);
+  cli_help_puts(stream, "    Example result: A = 0xA5 becomes 0x5A.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -364,6 +395,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    The former bit 7 moves into C; B is unchanged.");
   cli_help_puts(stream, "    Assembly example: SHL A");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_SHIFT_LEFT_A);
+  cli_help_puts(stream, "    Example result: A = 0x81 becomes 0x02, C = 1.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -374,6 +407,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    The former bit 0 moves into C; B is unchanged.");
   cli_help_puts(stream, "    Assembly example: SHR A");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_SHIFT_RIGHT_A);
+  cli_help_puts(stream, "    Example result: A = 0x81 becomes 0x40, C = 1.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -385,6 +420,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Flags: Z reports equality; C reports an unsigned borrow.");
   cli_help_puts(stream, "    Assembly example: CMP A, B");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_COMPARE_A_B);
+  cli_help_puts(stream, "    Example result: A = 1, B = 2 gives Z = 0, C = 1.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -395,6 +432,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Registers and flags are unchanged.");
   cli_help_puts(stream, "    Assembly example: JZ 0x80");
   fprintf(stream, "    Encoding example: 0x%02X 0x80\n", (unsigned int)OPCODE_JUMP_IF_ZERO);
+  cli_help_puts(stream, "    Example result: Z = 1 gives PC = 0x80.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -405,6 +444,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Registers and flags are unchanged.");
   cli_help_puts(stream, "    Assembly example: JNZ 0x80");
   fprintf(stream, "    Encoding example: 0x%02X 0x80\n", (unsigned int)OPCODE_JUMP_IF_NOT_ZERO);
+  cli_help_puts(stream, "    Example result: Z = 0 gives PC = 0x80.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -416,6 +457,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Registers and flags are unchanged.");
   cli_help_puts(stream, "    Assembly example: JC 0x80");
   fprintf(stream, "    Encoding example: 0x%02X 0x80\n", (unsigned int)OPCODE_JUMP_IF_CARRY);
+  cli_help_puts(stream, "    Example result: C = 1 gives PC = 0x80.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream, "  JMP addr8       Opcode: 0x%02X | Size: 2 bytes\n", (unsigned int)OPCODE_JUMP);
@@ -426,6 +469,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Registers and flags are unchanged.");
   cli_help_puts(stream, "    Assembly example: JMP 0x80");
   fprintf(stream, "    Encoding example: 0x%02X 0x80\n", (unsigned int)OPCODE_JUMP);
+  cli_help_puts(stream, "    Example result: PC = 0x80.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -438,6 +483,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Register B and memory are unchanged.");
   cli_help_puts(stream, "    Assembly example: LDA 0x80");
   fprintf(stream, "    Encoding example: 0x%02X 0x80\n", (unsigned int)OPCODE_LOAD_A_FROM_MEMORY);
+  cli_help_puts(stream, "    Example result: Memory[0x80] = 42 gives A = 42.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream,
@@ -449,6 +496,8 @@ void cli_write_help(FILE *stream)
                 "at an absolute memory address.");
   cli_help_puts(stream, "    Assembly example: STA 0x80");
   fprintf(stream, "    Encoding example: 0x%02X 0x80\n", (unsigned int)OPCODE_STORE_A_TO_MEMORY);
+  cli_help_puts(stream, "    Example result: A = 42 gives memory[0x80] = 42.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream, "  PUSH A          Opcode: 0x%02X | Size: 1 byte\n", (unsigned int)OPCODE_PUSH_A);
@@ -460,6 +509,9 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Pushing past address 0xF0 causes stack overflow.");
   cli_help_puts(stream, "    Assembly example: PUSH A");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_PUSH_A);
+  cli_help_puts(stream,
+                "    Example result: With SP = 0 and A = 42, SP = 0xFF and memory[0xFF] = 42.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream, "  POP A           Opcode: 0x%02X | Size: 1 byte\n", (unsigned int)OPCODE_POP_A);
@@ -471,6 +523,9 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    Popping when SP is 0x00 causes stack underflow.");
   cli_help_puts(stream, "    Assembly example: POP A");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_POP_A);
+  cli_help_puts(stream,
+                "    Example result: With SP = 0xFF and memory[0xFF] = 42, A = 42 and SP = 0.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream, "  CALL addr8      Opcode: 0x%02X | Size: 2 bytes\n", (unsigned int)OPCODE_CALL);
@@ -480,8 +535,11 @@ void cli_write_help(FILE *stream)
                 "to an absolute address.");
   cli_help_puts(stream, "    Registers A and B and flags Z and C are unchanged.");
   cli_help_puts(stream, "    A full stack causes stack overflow.");
-  cli_help_puts(stream, "    Assembly example: CALL subroutine");
+  cli_help_puts(stream, "    Assembly example: CALL 0x80");
   fprintf(stream, "    Encoding example: 0x%02X 0x80\n", (unsigned int)OPCODE_CALL);
+  cli_help_puts(stream,
+                "    Example result: At 0x00 with an empty stack, push 0x02 and jump to 0x80.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   fprintf(stream, "  RET             Opcode: 0x%02X | Size: 1 byte\n", (unsigned int)OPCODE_RETURN);
@@ -493,6 +551,8 @@ void cli_write_help(FILE *stream)
   cli_help_puts(stream, "    An empty stack causes stack underflow.");
   cli_help_puts(stream, "    Assembly example: RET");
   fprintf(stream, "    Encoding: 0x%02X\n", (unsigned int)OPCODE_RETURN);
+  cli_help_puts(stream, "    Example result: With only 0x02 on the stack, PC = 0x02 and SP = 0.");
+  cli_help_puts(stream, "    Cycles: 1 per attempt.");
   cli_help_puts(stream, "");
 
   cli_help_puts(stream, "Memory map:");

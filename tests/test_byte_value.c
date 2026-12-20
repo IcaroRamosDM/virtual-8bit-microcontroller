@@ -58,6 +58,10 @@ static void test_rejects_invalid_bytes(void)
   assert_rejected("0x");
   assert_rejected("0x100");
   assert_rejected("12abc");
+  assert_rejected("0x0x1");
+  assert_rejected("0X0X0F");
+  assert_rejected("0x 1");
+  assert_rejected("0x1 ");
 
   const bool null_output_parsed = byte_value_parse("0", NULL);
 

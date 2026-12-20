@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.2 - 2026-12-20
+
+- Protect source files during binary export. The CLI checks file identity and
+  replaces output only after the complete binary has been written and closed.
+- Enforce the editor's UTF-8 byte limit on paste and save. Reject isolated CR,
+  empty programs and repeated numeric prefixes. Accept a leading UTF-8 BOM.
+- Assemble from the focused editor using Ctrl+Enter or Ctrl+keypad Enter.
+  Keep trace lines before the breakpoint notice and respect Trace during Step.
+- Reuse syntax, image and memory displays during execution. Mark old CPU
+  results as PREVIOUS until the edited source has been assembled.
+- Include both system guides offline, with executable examples and an
+  independently tested reference entry for each of the 23 instructions.
+
 ## 1.1.1 - 2026-11-02
 
 - Preserve existing Assembly and bytecode files if saving their replacement fails.

@@ -18,8 +18,10 @@ static void test_writes_exact_binary_bytes(void)
 {
   const size_t expected_byte_count = sizeof EXPECTED_BYTES / sizeof EXPECTED_BYTES[0];
 
-  const bool write_succeeded =
-      binary_writer_write(TEST_OUTPUT_PATH, EXPECTED_BYTES, expected_byte_count);
+  const bool write_succeeded = binary_writer_write("programs/demo.asm",
+                                                   TEST_OUTPUT_PATH,
+                                                   EXPECTED_BYTES,
+                                                   expected_byte_count);
 
   assert(write_succeeded);
 

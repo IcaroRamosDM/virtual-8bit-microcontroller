@@ -14,6 +14,10 @@ int main(int argc, char **argv)
   {
     return app.smoke_test(argv[2]);
   }
+  if (argc == 2 && std::strcmp(argv[1], "--ui-shortcut-test") == 0)
+  {
+    return app.shortcut_test();
+  }
   app.show();
   return Fl::run();
 }

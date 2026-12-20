@@ -29,6 +29,8 @@ int main()
   const std::string original = "HALT\n";
   bool saved = vm8::write_file_atomic(file.u8string(), original.data(), original.size());
   assert(saved && read_file(file) == original);
+  assert(!vm8::distinct_output(file.u8string(), file.u8string()));
+  assert(vm8::distinct_output(file.u8string(), (directory / "program.bin").u8string()));
   const std::string replacement = "LDI A, 42\nHALT\n";
   saved = vm8::write_file_atomic(file.u8string(), replacement.data(), replacement.size());
   assert(saved && read_file(file) == replacement);
@@ -60,7 +62,11 @@ int main()
   assert(!saved && read_file(file) == replacement);
 
   const fs::path link = directory / "linked.asm";
+  fs::create_hard_link(file, link);
+  assert(!vm8::distinct_output(file.u8string(), link.u8string()));
+  fs::remove(link);
   fs::create_symlink(file.filename(), link);
+  assert(!vm8::distinct_output(file.u8string(), link.u8string()));
   saved = vm8::write_file_atomic(link.u8string(), original.data(), original.size());
   assert(saved && fs::is_symlink(link) && read_file(file) == original);
   fs::remove(link);

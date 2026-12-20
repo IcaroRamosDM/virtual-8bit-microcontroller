@@ -65,6 +65,30 @@ FILE *create_exclusive(const fs::path &path)
 }
 }
 
+bool distinct_output(const std::string &source, const std::string &output)
+{
+  if (source.empty())
+  {
+    return true;
+  }
+  std::error_code error;
+  const auto a = fs::weakly_canonical(fs::u8path(source), error);
+  if (error)
+  {
+    return false;
+  }
+  const auto b = fs::weakly_canonical(fs::u8path(output), error);
+  if (error || a == b)
+  {
+    return false;
+  }
+  if (!fs::exists(b, error))
+  {
+    return !error;
+  }
+  return !fs::equivalent(a, b, error) && !error;
+}
+
 bool write_file_atomic(const std::string &path, const void *data, std::size_t size)
 {
   if (path.empty() || (data == nullptr && size != 0))

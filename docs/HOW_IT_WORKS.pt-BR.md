@@ -26,7 +26,7 @@ Código-fonte Assembly escrito por uma pessoa
 
 A CPU nunca lê palavras como `LDI`, `start` ou `memory_demo`. Essas palavras existem somente no arquivo-fonte e dentro do montador. O programa final apresentado à CPU contém apenas bytes numéricos.
 
-## A aplicação gráfica: VM8 Studio
+## VM8 Studio no desktop
 
 O VM8 Studio acrescenta uma interface desktop em C++17/FLTK ao redor da mesma CPU e do mesmo montador em C17. Ele está disponível como um `.exe` para Windows x64, um AppImage para Linux x86-64 e um instalador `.deb` para Ubuntu/Debian. Os pacotes Linux requerem glibc 2.36+ e um ambiente gráfico X11 ou XWayland; o `.deb` adiciona **VM8 Studio** à busca de aplicativos e não precisa de FUSE. O usuário final não precisa de WSL, compilador nem conexão com a Internet. O desenvolvimento por Vim, Make e pela interface de linha de comando continua disponível de forma independente.
 
@@ -290,6 +290,19 @@ Endereços de retorno e valores inseridos por `PUSH A` compartilham a mesma capa
 
 Uma instrução `CALL` executada com a pilha cheia informa overflow depois que seu opcode e seu operando de destino já foram buscados, portanto `PC` já contém o endereço que seria utilizado para retorno; o salto não acontece. Uma instrução `RET` executada com a pilha vazia informa underflow depois da busca de seu opcode. Qualquer um desses erros interrompe a execução, contabiliza a instrução tentada e preserva registradores, flags, memória da pilha e `SP`.
 
+### Exemplo completo de chamada
+
+`CALL 0x80` gera `52 80`. Aqui o destino fica em `0x03`.
+
+```asm
+CALL subroutine
+HALT
+subroutine:
+  RET
+```
+
+Os bytes são `52 03 01 53`. Após três ciclos, `PC = 0x03`, `SP = 0x00` e a CPU está parada.
+
 ## Busca, decodificação e execução
 
 Cada passo da CPU segue três etapas conceituais:
@@ -478,7 +491,13 @@ LDI A, 0x2A
 LDI B, 0x2A
 CMP A, B
 JZ equal_values
+HALT
+equal_values:
+  STA 0xEF
+  HALT
 ```
+
+Com valores iguais, OUT recebe `0x2A`. Troque B por `0x01` e OUT permanecerá zero após a reinicialização.
 
 `JNZ` também pode repetir um laço enquanto um resultado aritmético permanecer diferente de zero:
 
@@ -502,7 +521,13 @@ LDI A, 0x10
 LDI B, 0x20
 CMP A, B
 JC a_is_lower
+HALT
+a_is_lower:
+  STA 0xEF
+  HALT
 ```
+
+O salto leva `0x10` até OUT.
 
 Todo salto condicional ocupa dois bytes e sempre busca seu operando de endereço. Se a condição for verdadeira, o destino substitui `PC`; caso contrário, `PC` já aponta para a instrução seguinte. O próprio salto preserva ambos os registradores e ambas as flags. Como várias instruções podem atualizar carry, o significado de `JC` depende da instrução mais recente que produziu flags; sua interpretação de menor que ocorre especificamente após `CMP`.
 
@@ -530,6 +555,8 @@ Isso é uma abstração educacional. Um processador físico pode precisar de qua
 O código-fonte Assembly é um texto processado pelo `vm8asm`, que é executado como um programa comum no computador hospedeiro. A CPU virtual não interpreta esse texto.
 
 Uma declaração de label associa um nome ao endereço de saída atual:
+
+Os próximos dois trechos pertencem ao mesmo programa. O primeiro declara o destino e o segundo salta para ele. Juntos formam um laço sem fim.
 
 ```asm
 start:
@@ -608,10 +635,12 @@ Quando o montador encontra `JZ finished` pela primeira vez, o endereço final de
 
 ### Leitura e normalização do código-fonte
 
+O Studio aceita fontes de até 65.536 bytes em UTF-8. Um BOM inicial é opcional. Use LF ou CRLF. Um CR isolado ou um byte NUL causa erro. Uma linha com `;` e 127 letras `á` ocupa exatamente 255 bytes.
+
 Antes de qualquer passagem, o leitor do código-fonte:
 
 1. lê uma linha física por vez;
-2. rejeita uma linha com mais de 255 caracteres;
+2. rejeita uma linha com mais de 255 bytes UTF-8, sem contar a terminação LF ou CRLF;
 3. remove o texto iniciado por `;`, pois ele é um comentário;
 4. remove os espaços ao redor do conteúdo;
 5. ignora resultados vazios;
@@ -682,7 +711,7 @@ A segunda passagem lê novamente os statements normalizados e trata cada tipo ex
 
 Cada byte emitido é acrescentado a um buffer limitado do programa. A passagem informa diagnósticos com o caminho original do arquivo e o número da linha e rejeita qualquer gravação que ultrapassaria a capacidade de saída fornecida. Somente instruções da CPU codificadas aumentam a contagem de instruções, portanto `.BYTE` muda a quantidade de bytes, mas não a quantidade de instruções.
 
-Por exemplo:
+Neste trecho de `demo.asm`, `memory_demo` vale `0x09`.
 
 ```asm
 JZ memory_demo
@@ -694,7 +723,7 @@ torna-se:
 30 09
 ```
 
-Depois que as duas passagens concordam sobre o tamanho de 19 bytes do programa, o gravador de binário abre o caminho solicitado em modo binário, grava exatamente essa quantidade de bytes e verifica tanto a gravação quanto o fechamento final do arquivo. Portanto, `make assemble` cria `build/demo.bin` como código de máquina bruto.
+O montador exige pelo menos um byte e uma saída distinta do fonte. Ele escreve os 19 bytes em um arquivo temporário ao lado do destino. Só substitui o arquivo anterior após concluir a escrita e fechar o temporário com sucesso. `make assemble` produz `build/demo.bin`.
 
 ## Codificação completa da demonstração
 

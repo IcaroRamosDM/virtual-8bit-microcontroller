@@ -22,7 +22,7 @@ static void collect_message(const char *message, void *context)
 static void test_valid_image_and_source_map(void)
 {
   const char source[] =
-      "; example\r\n.EQU VALUE, 0x2A\r\nstart:\r\nLDI A, VALUE\r\nHALT\r\n.BYTE start";
+      "\xEF\xBB\xBF; example\r\n.EQU VALUE, 0x2A\r\nstart:\r\nLDI A, VALUE\r\nHALT\r\n.BYTE start";
   AssemblyImage image;
   char messages[DIAGNOSTIC_CAPACITY] = {0};
   const AssemblerDiagnostics diagnostics = {collect_message, messages};
@@ -48,6 +48,8 @@ static void test_valid_image_and_source_map(void)
 static void test_errors_are_captured_and_output_is_cleared(void)
 {
   const char *sources[] = {"HALT\nBAD\n",
+                           "HALT\nLDI A, 1\r2\n",
+                           "HALT\nNOP\r",
                            "HALT\nLDI A 1\n",
                            "HALT\nJMP missing\n",
                            "HALT\nLDI A, 256\n"};

@@ -18,6 +18,8 @@ No compiler, terminal, WSL, Python, or Internet connection is needed by the pers
 
 To try it, leave the included Popcount example and Input `0xA5` selected, then click **Assemble** and **Run**. Expect output `0x04` and `126` cycles. At the default **Clock (Hz)** value of `1000000` (1 MHz), **Virtual time** is `126.000 us`. **Real elapsed** separately measures active Run/Step time on your computer, excluding pauses but including Run's visualization delays. The clock calculates virtual time; **Speed** controls visualization pacing. Press **F1** for the complete offline help, including **Clock and execution time**.
 
+Press **Ctrl+Enter** to assemble from the editor. In **F1**, select **System guide (English)** or **Guia em português** to read the offline guides. Each instruction includes a searchable example with the expected result and cycle count.
+
 See [VM8 Studio: usage, compatibility, and rebuilding](docs/STUDIO.md) for practical editing/debugging examples, platform limitations, and the `make studio-windows`, `make studio-test`, and `make studio-appimage` targets.
 
 ## VM8 Studio for Android
@@ -35,7 +37,7 @@ The mobile application is available on [Google Play](https://play.google.com/sto
 
 ## Command-line development: requirements and quick start
 
-Development and verification work on Ubuntu/Linux, including native Ubuntu 24.04 and Ubuntu under WSL 2. The project requires GCC with C17 support and GNU Make. The complete test suite also uses Bash and standard Unix tools, including `grep`, `dd`, and `rm`. Binary inspection uses `wc` and `od`.
+Development and verification work on Ubuntu/Linux, including native Ubuntu 24.04 and Ubuntu under WSL 2. The project requires GCC with C17 support and GNU Make. The complete test suite also uses Python 3, Bash and standard Unix tools, including `grep`, `dd`, and `rm`. Binary inspection uses `wc` and `od`.
 
 From the repository root inside Ubuntu:
 

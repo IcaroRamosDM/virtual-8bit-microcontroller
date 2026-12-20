@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APPIMAGE = ROOT / "build/studio-linux/VM8_Studio-x86_64.AppImage"
-PACKAGE_VERSION = "1.1.1-1"
+PACKAGE_VERSION = "1.1.2-1"
 APP_ID = "vm8-studio"
 MANAGED_KEY = "X-VM8-Managed=true"
 

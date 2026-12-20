@@ -3,6 +3,9 @@
 #include "help.h"
 #include "machine.h"
 #include "timing.h"
+#include "source_editor.h"
+#include <map>
+#include <vector>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Check_Button.H>
@@ -47,10 +50,19 @@ public:
   int handle(int event) override;
   void resize(int x, int y, int width, int height) override;
   void act(Action action);
+  int shortcut_test();
   int smoke_test(const std::string &directory);
 
 private:
+  friend class SourceEditor;
   Machine machine_;
+  bool source_dirty_ = true;
+  bool image_dirty_ = true;
+  std::string syntax_;
+  std::vector<std::pair<int, int>> lines_;
+  std::map<size_t, char> highlights_;
+  std::array<uint8_t, CPU_MEMORY_SIZE> last_memory_{};
+  bool memory_valid_ = false;
   HelpWindow help_;
   ExecutionTimer execution_timer_;
   std::uint32_t clock_hz_ = DEFAULT_CLOCK_HZ;
@@ -69,7 +81,7 @@ private:
   Fl_Box *log_title_;
   Fl_Box *status_;
   Fl_Box *active_clock_;
-  Fl_Text_Editor *editor_;
+  SourceEditor *editor_;
   Fl_Text_Display *log_display_;
   Fl_Text_Display *state_display_;
   Fl_Text_Display *timing_display_;
@@ -99,6 +111,8 @@ private:
   void layout();
   void refresh();
   void color_source();
+  void rebuild_syntax();
+  void refresh_memory();
   void changed();
   void set_status(const std::string &text);
   void append_log(const std::string &text);

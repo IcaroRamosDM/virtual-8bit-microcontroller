@@ -171,7 +171,7 @@ App::App() : Fl_Double_Window(1480, 920, "VM8 Studio")
   }
   editor_title_ = heading("SOURCE / ASSEMBLY");
   cpu_title_ = heading("LIVE CPU / REGISTERS AND PORTS");
-  editor_ = new Fl_Text_Editor(0, 0, 1, 1);
+  editor_ = new SourceEditor(*this);
   format_display(editor_, &source_, 16);
   source_.tab_distance(4);
   editor_->linenumber_width(48);
@@ -320,6 +320,7 @@ int App::handle(int event)
       switch (key)
       {
         case FL_Enter:
+        case FL_KP_Enter:
           act(Action::Assemble);
           return 1;
         case 'n':
@@ -429,6 +430,7 @@ void App::set_source(const std::string &text, const std::string &path, bool modi
   dirty_ = modified;
   path_ = path;
   machine_.assembled = false;
+  image_dirty_ = source_dirty_ = true;
   machine_.breakpoints.fill(false);
   machine_.image = AssemblyImage{};
   cpu_reset(&machine_.cpu);
@@ -448,6 +450,7 @@ void App::changed()
   pause("");
   dirty_ = true;
   machine_.assembled = false;
+  image_dirty_ = source_dirty_ = true;
   error_line_ = 0;
   set_status("Source changed / Assemble to update the program and source mapping");
   refresh();
@@ -485,18 +488,23 @@ void App::refresh()
                 output,
                 bits,
                 static_cast<unsigned long long>(cpu.cycle_count),
-                running_     ? "RUNNING"
-                : cpu.halted ? "HALTED"
-                             : "PAUSED");
+                !machine_.assembled ? (machine_.image.byte_count ? "PREVIOUS" : "UNASSEMBLED")
+                : running_          ? "RUNNING"
+                : cpu.halted        ? "HALTED"
+                                    : "PAUSED");
   state_.text(state);
   const std::string timing =
       " Virtual time: " + format_seconds(virtual_seconds(cpu.cycle_count, clock_hz_)) +
       "\n Real elapsed: " + format_seconds(execution_timer_.seconds());
   timing_.text(timing.c_str());
   active_clock_->copy_label(("Active: " + std::to_string(clock_hz_) + " Hz").c_str());
-  memory_.text(machine_.memory_text().c_str());
-  binary_.text(machine_.assembled ? machine_.binary_text().c_str()
-                                  : "Assemble the current source to inspect its bytes.\n");
+  refresh_memory();
+  if (image_dirty_)
+  {
+    image_dirty_ = false;
+    binary_.text(machine_.assembled ? machine_.binary_text().c_str()
+                                    : "Assemble the current source to inspect its bytes.\n");
+  }
   char caption[128];
   std::snprintf(caption,
                 sizeof caption,
@@ -515,20 +523,38 @@ void App::refresh()
   color_source();
 }
 
-void App::color_source()
+void App::refresh_memory()
+{
+  std::array<uint8_t, CPU_MEMORY_SIZE> current{};
+  for (size_t i = 0; i < current.size(); ++i)
+  {
+    current[i] = cpu_read_memory(&machine_.cpu, static_cast<uint8_t>(i));
+  }
+  if (!memory_valid_ || current != last_memory_)
+  {
+    last_memory_ = current;
+    memory_valid_ = true;
+    memory_.text(machine_.memory_text().c_str());
+  }
+}
+
+void App::rebuild_syntax()
 {
   const std::string text = text_of(source_);
-  std::string style(text.size(), 'A');
-  size_t line = 1;
+  syntax_.assign(text.size(), 'A');
+  auto &style = syntax_;
+  highlights_.clear();
+  lines_.clear();
   for (size_t p = 0; p < text.size();)
   {
     const size_t newline = text.find('\n', p);
     const size_t end = newline == std::string::npos ? text.size() : newline;
-    size_t comment = text.find(';', p);
-    if (comment == std::string::npos || comment > end)
-    {
-      comment = end;
-    }
+    lines_.emplace_back(static_cast<int>(p), static_cast<int>(end));
+    const auto begin = text.begin();
+    const auto comment = static_cast<size_t>(std::find(begin + static_cast<std::ptrdiff_t>(p),
+                                                       begin + static_cast<std::ptrdiff_t>(end),
+                                                       ';') -
+                                             begin);
     std::fill(style.begin() + static_cast<std::ptrdiff_t>(comment),
               style.begin() + static_cast<std::ptrdiff_t>(end),
               'B');
@@ -555,37 +581,71 @@ void App::color_source()
                 color);
       token = last;
     }
-    char line_style = line == error_line_ ? 'G' : 0;
-    if (machine_.assembled)
+    p = end == text.size() ? end : end + 1;
+  }
+  styles_.text(syntax_.c_str());
+  editor_->redisplay_range(0, source_.length());
+  source_dirty_ = false;
+}
+
+void App::color_source()
+{
+  if (source_dirty_)
+  {
+    rebuild_syntax();
+  }
+  std::map<size_t, char> desired;
+  if (error_line_ && error_line_ <= lines_.size())
+  {
+    desired[error_line_] = 'G';
+  }
+  if (machine_.assembled)
+  {
+    for (size_t address = 0; address < machine_.image.byte_count; ++address)
     {
-      for (size_t address = 0; address < machine_.image.byte_count; ++address)
+      if (!machine_.image.instruction_start[address])
       {
-        if (machine_.image.instruction_start[address] &&
-            machine_.image.line_for_address[address] == line)
-        {
-          if (machine_.breakpoints[address])
-          {
-            line_style = 'G';
-          }
-          if (!machine_.cpu.halted && address == machine_.cpu.program_counter)
-          {
-            line_style = 'F';
-          }
-          break;
-        }
+        continue;
+      }
+      const auto line = machine_.image.line_for_address[address];
+      if (!machine_.cpu.halted && address == machine_.cpu.program_counter)
+      {
+        desired[line] = 'F';
+      }
+      else if (machine_.breakpoints[address])
+      {
+        desired[line] = 'G';
       }
     }
-    if (line_style)
-    {
-      std::fill(style.begin() + static_cast<std::ptrdiff_t>(p),
-                style.begin() + static_cast<std::ptrdiff_t>(end),
-                line_style);
-    }
-    p = end == text.size() ? end : end + 1;
-    ++line;
   }
-  styles_.text(style.c_str());
-  editor_->redisplay_range(0, source_.length());
+  if (desired == highlights_)
+  {
+    return;
+  }
+  // Restore only the lines that lost their highlight, then update changed ones.
+  for (const auto &[line, color] : highlights_)
+  {
+    if (!desired.count(line))
+    {
+      const auto [start, end] = lines_.at(line - 1);
+      styles_.replace(
+          start,
+          end,
+          syntax_.substr(static_cast<size_t>(start), static_cast<size_t>(end - start)).c_str());
+      editor_->redisplay_range(start, end);
+    }
+  }
+  for (const auto &[line, color] : desired)
+  {
+    if (line && line <= lines_.size() &&
+        (!highlights_.count(line) || highlights_.at(line) != color))
+    {
+      const auto [start, end] = lines_[line - 1];
+      styles_.replace(start, end, std::string(static_cast<size_t>(end - start), color).c_str());
+      editor_->redisplay_range(start, end);
+    }
+  }
+  highlights_ = std::move(desired);
 }
 
 bool App::get_input(uint8_t &value)
@@ -634,6 +694,7 @@ bool App::assemble()
   {
     return false;
   }
+  image_dirty_ = true;
   const bool success = machine_.assemble(text_of(source_), input);
   error_line_ = success ? 0 : machine_.image.error_line;
   if (!success)
@@ -723,6 +784,8 @@ void App::tick()
     const uint8_t pc = machine_.cpu.program_counter;
     if (machine_.breakpoints[pc] && !skip_breakpoint_)
     {
+      append_log(rows);
+      rows.clear();
       breakpoint_stop_ = true;
       pause("Paused before breakpoint / Step or Run to continue");
       reveal_line(machine_.image.line_for_address[pc]);
@@ -773,9 +836,12 @@ void App::step()
   breakpoint_stop_ = false;
   std::string row;
   execution_timer_.start();
-  const auto result = machine_.step(&row);
+  const auto result = machine_.step(trace_->value() ? &row : nullptr);
   execution_timer_.stop();
-  append_log(row);
+  if (!row.empty())
+  {
+    append_log(row);
+  }
   set_status(std::string("Step: ") + Machine::result_name(result));
   if (!machine_.cpu.halted && machine_.cpu.program_counter < CPU_PROGRAM_MEMORY_SIZE)
   {
@@ -817,6 +883,11 @@ void App::toggle_breakpoint()
 bool App::save_to(const std::string &path)
 {
   const std::string text = text_of(source_);
+  if (text.size() > ASSEMBLY_SOURCE_CAPACITY)
+  {
+    set_status("Save cancelled / Reduce source to 65536 UTF-8 bytes before saving");
+    return false;
+  }
   if (!write_file_atomic(path, text.data(), text.size()))
   {
     fl_alert("Could not save this file. The previous file has been preserved.\n%s", path.c_str());
@@ -876,16 +947,11 @@ bool App::read_from(const std::string &path)
   const bool error = std::ferror(file) != 0;
   std::fclose(file);
   text.resize(size);
-  if (error || size > ASSEMBLY_SOURCE_CAPACITY || text.find('\0') != std::string::npos)
+  if (error || !normalize_source(text))
   {
-    fl_alert("Use a text Assembly file of at most 64 KiB, without NUL bytes.");
+    fl_alert("Use UTF-8 Assembly text of at most 65536 bytes, with LF or CRLF and no NUL bytes.");
     return false;
   }
-  if (text.compare(0, 3, "\xEF\xBB\xBF") == 0)
-  {
-    text.erase(0, 3);
-  }
-  text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
   set_source(text, path, false);
   set_status("Opened / " + path);
   return true;
@@ -923,6 +989,11 @@ void App::export_binary()
   chooser.preset_file("program.bin");
   if (chooser.show() != 0)
   {
+    return;
+  }
+  if (!distinct_output(path_, chooser.filename()))
+  {
+    fl_alert("Choose a binary destination distinct from the Assembly source.");
     return;
   }
   if (!write_file_atomic(chooser.filename(), machine_.image.bytes, machine_.image.byte_count))
@@ -1060,6 +1131,18 @@ void App::act(Action action)
   }
 }
 
+int App::shortcut_test()
+{
+  show();
+  editor_->take_focus();
+  const auto deadline = ExecutionTimer::Clock::now() + std::chrono::seconds(8);
+  while (!dirty_ && !machine_.assembled && ExecutionTimer::Clock::now() < deadline)
+  {
+    Fl::wait(TIMER_SECONDS);
+  }
+  return machine_.assembled && !dirty_ && text_of(source_) == popcount_source ? 0 : 1;
+}
+
 int App::smoke_test(const std::string &directory)
 {
   // Exercise the same actions as the widgets, without file-dialog interaction.
@@ -1175,6 +1258,65 @@ int App::smoke_test(const std::string &directory)
   if (execution_timer_.seconds() != 0.0 || clock_hz_ != 1000)
   {
     return 30;
+  }
+  const std::string exact = std::string(ASSEMBLY_SOURCE_CAPACITY - 6, '\n') + ";á\n" + " \n";
+  set_source(exact, "", true);
+  source_.select(0, 1);
+  if (editor_->paste_text("á") || text_of(source_) != exact || !source_.selected() ||
+      !save_to(save_path) || !read_from(save_path) || text_of(source_) != exact)
+  {
+    return 34;
+  }
+  source_.select(0, 2);
+  if (!editor_->paste_text("á") || source_.length() != ASSEMBLY_SOURCE_CAPACITY || !dirty_ ||
+      editor_->paste_text("X") || editor_->paste_text("1\r2"))
+  {
+    return 35;
+  }
+  std::string invalid_comment = "; comment\rHALT\n";
+  std::string crlf = "\xEF\xBB\xBF"
+                     "NOP\r\nHALT\r\n";
+  if (normalize_source(invalid_comment) || !normalize_source(crlf) || crlf != "NOP\nHALT\n")
+  {
+    return 39;
+  }
+  source_.append("x");
+  if (save_to(save_path) || !dirty_)
+  {
+    return 40;
+  }
+  for (int speed : {0, 1, 2})
+  {
+    trace_->value(1);
+    set_source("LDI A, 1\nLDI B, 2\nADD A, B\nHALT\n", "", false);
+    if (!assemble())
+    {
+      return 36;
+    }
+    machine_.breakpoints[4] = true;
+    speed_->value(speed);
+    log_.text("");
+    run();
+    for (int i = 0; running_ && i < 3; ++i)
+    {
+      Fl::remove_timeout(timer, this);
+      tick();
+    }
+    const auto order = text_of(log_);
+    const auto first = order.find("LDI");
+    const auto second = order.find("LDI", first + 1);
+    const auto paused = order.find("Paused before breakpoint");
+    if (running_ || machine_.cpu.cycle_count != 2 || first >= second || second >= paused ||
+        paused == std::string::npos)
+    {
+      return 37;
+    }
+    trace_->value(0);
+    step();
+    if (text_of(log_) != order || machine_.cpu.register_a != 3)
+    {
+      return 38;
+    }
   }
   set_source("loop:\nJMP loop\n", "", false);
   trace_->value(0);

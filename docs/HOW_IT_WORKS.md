@@ -26,7 +26,7 @@ Machine code containing only bytes
 
 The CPU never reads words such as `LDI`, `start`, or `memory_demo`. Those words exist only in the source file and inside the assembler. The final program presented to the CPU contains only numeric bytes.
 
-## The graphical application: VM8 Studio
+## VM8 Studio on the desktop
 
 VM8 Studio adds a C++17/FLTK desktop interface around the same C17 CPU and assembler. It is available as a Windows x64 `.exe`, a Linux x86-64 AppImage, and an Ubuntu/Debian `.deb` installer. The Linux packages target glibc 2.36+ and an X11 or XWayland desktop; the `.deb` adds a searchable **VM8 Studio** application-menu entry and does not need FUSE. End users do not need WSL, a compiler, or an Internet connection. The development workflow through Vim, Make, and the CLI remains available independently.
 
@@ -290,6 +290,19 @@ Return addresses and values pushed by `PUSH A` share the same 16-byte capacity. 
 
 A `CALL` on a full stack reports stack overflow after its opcode and target operand have been fetched, so `PC` already contains the would-be return address; the jump is not taken. A `RET` on an empty stack reports stack underflow after its opcode fetch. Either error halts execution, counts the attempted instruction, and preserves registers, flags, stack memory, and `SP`.
 
+### Complete call example
+
+`CALL 0x80` encodes as `52 80`. Here the destination is `0x03`.
+
+```asm
+CALL subroutine
+HALT
+subroutine:
+  RET
+```
+
+The bytes are `52 03 01 53`. After three cycles, `PC = 0x03`, `SP = 0x00` and the CPU has halted.
+
 ## Fetch, decode, and execute
 
 Each CPU step follows three conceptual stages:
@@ -478,7 +491,13 @@ LDI A, 0x2A
 LDI B, 0x2A
 CMP A, B
 JZ equal_values
+HALT
+equal_values:
+  STA 0xEF
+  HALT
 ```
+
+Equal values send `0x2A` to OUT. Set B to `0x01` instead and OUT will stay zero after reset.
 
 `JNZ` can also repeat a loop while an arithmetic result remains nonzero:
 
@@ -502,7 +521,13 @@ LDI A, 0x10
 LDI B, 0x20
 CMP A, B
 JC a_is_lower
+HALT
+a_is_lower:
+  STA 0xEF
+  HALT
 ```
+
+The taken branch sends `0x10` to OUT.
 
 Every conditional jump occupies two bytes and always fetches its address operand. If the condition is true, the target replaces `PC`; otherwise `PC` already points to the following instruction. The jump itself preserves both registers and both flags. Because several instructions can update carry, the meaning of `JC` depends on the most recent flag-producing instruction; its less-than interpretation specifically follows `CMP`.
 
@@ -530,6 +555,8 @@ This is an educational abstraction. A physical processor may require different n
 Assembly source is text processed by `vm8asm`, which runs as a normal program on the host computer. The virtual CPU does not parse this text.
 
 A label declaration associates a name with the current output address:
+
+The next two fragments belong together. The first declares a target and the second jumps to it. Together they form an endless loop.
 
 ```asm
 start:
@@ -608,10 +635,12 @@ When the assembler first encounters `JZ finished`, the final address of `finishe
 
 ### Source reading and normalization
 
+Studio accepts up to 65,536 UTF-8 bytes. An initial BOM is optional. Use LF or CRLF. A lone CR or a NUL byte causes an error. A line containing `;` and 127 copies of `á` uses exactly 255 bytes.
+
 Before either pass, the source reader:
 
 1. reads one physical line at a time;
-2. rejects a source line longer than 255 characters;
+2. rejects a source line longer than 255 UTF-8 bytes, excluding LF or CRLF;
 3. removes text beginning with `;` because it is a comment;
 4. removes surrounding whitespace;
 5. ignores empty results;
@@ -682,7 +711,7 @@ The second pass reads the normalized statements again and handles each kind expl
 
 Every emitted byte is appended to a bounded program buffer. The pass reports diagnostics with the original file path and line number and rejects any write that would exceed the supplied output capacity. Only encoded CPU instructions increment the instruction count, so `.BYTE` changes the byte count but not the instruction count.
 
-For example:
+In this fragment from `demo.asm`, `memory_demo` is `0x09`.
 
 ```asm
 JZ memory_demo
@@ -694,7 +723,7 @@ becomes:
 30 09
 ```
 
-After both passes agree on the 19-byte program size, the binary writer opens the requested path in binary mode, writes exactly that byte count, and verifies both the write and final file close. `make assemble` therefore creates `build/demo.bin` as raw machine code.
+The assembler requires at least one byte and an output distinct from the source. It writes the 19 bytes to a temporary file beside the destination. Only after a successful write and close does it replace the old binary. `make assemble` produces `build/demo.bin`.
 
 ## Complete demonstration encoding
 

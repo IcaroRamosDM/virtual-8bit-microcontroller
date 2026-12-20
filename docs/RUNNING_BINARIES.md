@@ -11,6 +11,8 @@ VM8 includes two host programs: the microcontroller simulator (`vm8`) and its tw
 | `build/linux/` | `vm8` | `vm8asm` |
 | `build/windows/` | `vm8.exe` | `vm8asm.exe` |
 
+Choose a regular output file distinct from the Assembly source. The assembler rejects output aliases and symbolic links, empty programs, isolated carriage returns, embedded NUL bytes and source lines longer than 255 bytes. LF and CRLF are supported. Use a single optional hexadecimal prefix for the input byte. The assembler writes a temporary file beside the target and replaces the target only after the write and close succeed.
+
 Each folder also contains `demo.asm`, `demo.bin`, `popcount.asm`, `popcount.bin`, `LICENSE`, and this guide as `USAGE.md`. Copy the complete platform folder when you want the examples and instructions with the executables. The simulator itself includes a built-in demonstration; external programs require their `.bin` files.
 
 The `.bin` files are VM8 bytecode, not Windows or Linux applications. The same bytecode works with either simulator. Do not double-click a `.bin` file or rename a Linux executable to `.exe`.
@@ -184,7 +186,7 @@ Get-ChildItem .\build\windows-tests\test_*.exe | ForEach-Object {
 }
 ```
 
-Expect all 23 test executables to pass. Some intentionally print invalid-input diagnostics before reporting success. The Bash process suite remains a Linux test; the direct Windows commands in this guide exercise the native simulator and assembler.
+Expect all 23 test executables to pass. Some intentionally print invalid-input diagnostics before reporting success. The Bash and Python process suites run on Linux; the direct Windows commands in this guide exercise the native simulator and assembler.
 
 The state, trace, and monitor tests use `tests/test_stream.h` for temporary streams. On Linux it calls `tmpfile()`. On Windows it creates exclusive binary-mode files under `build/`, with automatic deletion when closed. This avoids the drive-root location documented for [Microsoft's legacy `tmpfile`](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/tmpfile) and does not modify the simulator or assembler.
 

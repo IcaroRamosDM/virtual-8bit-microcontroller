@@ -14,6 +14,10 @@ static bool process_text(const char *source,
                          AssemblerDiagnostics diagnostics)
 {
   const char *cursor = source;
+  if (strncmp(source, "\xEF\xBB\xBF", 3) == 0)
+  {
+    cursor += 3;
+  }
   size_t line_number = 0;
 
   while (*cursor != '\0')
@@ -21,15 +25,21 @@ static bool process_text(const char *source,
     ++line_number;
     const char *end = strchr(cursor, '\n');
     size_t length = end == NULL ? strlen(cursor) : (size_t)(end - cursor);
-    if (length > 0 && cursor[length - 1] == '\r')
+    if (end != NULL && length > 0 && cursor[length - 1] == '\r')
     {
       --length;
+    }
+    if (memchr(cursor, '\r', length))
+    {
+      image->error_line = line_number;
+      assembler_report(&diagnostics, "Editor:%zu: isolated CR. Use LF or CRLF\n", line_number);
+      return false;
     }
     if (length > SOURCE_READER_MAX_LINE_LENGTH)
     {
       image->error_line = line_number;
       assembler_report(&diagnostics,
-                       "Editor:%zu: source line exceeds %d characters\n",
+                       "Editor:%zu: source line exceeds %d bytes\n",
                        line_number,
                        SOURCE_READER_MAX_LINE_LENGTH);
       return false;
