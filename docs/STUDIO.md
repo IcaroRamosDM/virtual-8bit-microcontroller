@@ -9,12 +9,13 @@ Download the files attached to [GitHub Releases](https://github.com/IcaroRamosDM
 | Computer | Copy this one file | Start it |
 | --- | --- | --- |
 | Windows x64 | `build/studio-windows/vm8-studio.exe` | Double-click the `.exe`. |
-| Ubuntu/Debian x86-64 desktop | `build/studio-linux/vm8-studio_1.1.2-1_amd64.deb` | Open with the graphical software installer, install, then search for **VM8 Studio**. |
+| Ubuntu/Debian x86-64 desktop | `build/studio-linux/vm8-studio_1.1.3-2_amd64.deb` | Open with the graphical software installer, install, then search for **VM8 Studio**. |
 | Linux x86-64 desktop | `build/studio-linux/VM8_Studio-x86_64.AppImage` | Allow execution if necessary, then double-click the AppImage. |
 
 Choose the package for the target operating system. The host is 64-bit; the simulated microcontroller is still 8-bit. ARM computers, 32-bit operating systems, macOS, and non-glibc Linux distributions are not targets of these builds.
 
-The paths above describe desktop release 1.1.2.
+These paths describe desktop release 1.1.3. Debian revision 2 also installs
+the [first-run guide](../HOW_TO_USE.md) at `/usr/share/doc/vm8-studio/README.md`.
 
 ### Application icons
 

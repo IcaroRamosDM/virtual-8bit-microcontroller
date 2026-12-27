@@ -2,6 +2,8 @@
 
 ## 1.1.3 - 2026-12-27
 
+- Debian revision 2 installs the first-run guide alongside the copyright
+  notice. The application executable is unchanged from revision 1.
 - Initialize Xft before applying the Linux theme and release font references
   before closing the display.
 - Check the Popcount example against all 256 byte values, including the CPU

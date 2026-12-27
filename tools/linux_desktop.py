@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APPIMAGE = ROOT / "build/studio-linux/VM8_Studio-x86_64.AppImage"
-PACKAGE_VERSION = "1.1.3-1"
+PACKAGE_VERSION = "1.1.3-2"
 APP_ID = "vm8-studio"
 MANAGED_KEY = "X-VM8-Managed=true"
 
@@ -102,6 +102,13 @@ def require_managed(path):
         raise ValueError(f"Preserving an existing launcher not created by this installer: {path}")
 
 
+def install_guide(package):
+    guide = (ROOT / "HOW_TO_USE.md").read_text(encoding="utf-8")
+    if not guide.strip():
+        raise ValueError("The first-run guide is empty.")
+    write_file(package / "usr/share/doc/vm8-studio/README.md", guide)
+
+
 def build_deb(image, version):
     if not re.fullmatch(r"[0-9][A-Za-z0-9.+~\-]*", version):
         raise ValueError("Invalid Debian package version.")
@@ -136,6 +143,7 @@ def build_deb(image, version):
             (ROOT / "LICENSE").read_text() + "\nBundled component notices and runtime sources: "
             "/opt/vm8-studio/usr/share/licenses and runtime-sources.\n",
         )
+        install_guide(package)
         installed_kib = (
             sum(path.stat().st_size for path in package.rglob("*") if path.is_file()) + 1023
         ) // 1024

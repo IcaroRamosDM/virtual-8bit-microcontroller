@@ -13,6 +13,26 @@ SPEC.loader.exec_module(desktop)
 
 
 class DesktopInstallationTests(unittest.TestCase):
+    def test_guide_matches_the_public_instructions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory)
+            desktop.install_guide(package)
+            guide = package / "usr/share/doc/vm8-studio/README.md"
+            self.assertEqual(guide.read_bytes(), (ROOT / "HOW_TO_USE.md").read_bytes())
+            self.assertEqual(guide.stat().st_mode & 0o777, 0o644)
+
+    def test_missing_or_empty_guide_stops_packaging(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root / "package"
+            with mock.patch.object(desktop, "ROOT", root):
+                with self.assertRaises(FileNotFoundError):
+                    desktop.install_guide(package)
+                (root / "HOW_TO_USE.md").write_text("  \n")
+                with self.assertRaisesRegex(ValueError, "first-run guide"):
+                    desktop.install_guide(package)
+            self.assertFalse(package.exists())
+
     def test_failed_write_preserves_launcher_and_removes_temporary_file(self):
         with tempfile.TemporaryDirectory(prefix="vm8-write-test-") as directory:
             entry = Path(directory) / "vm8-studio.desktop"
