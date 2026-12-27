@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 - 2026-12-27
+
+- Initialize Xft before applying the Linux theme and release font references
+  before closing the display.
+- Check the Popcount example against all 256 byte values, including the CPU
+  state, output, memory and cycle count.
+
 ## 1.1.2 - 2026-12-20
 
 - Protect source files during binary export. The CLI checks file identity and

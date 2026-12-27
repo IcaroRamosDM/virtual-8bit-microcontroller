@@ -193,7 +193,11 @@ def compile_studio(platform):
     if platform == "windows":
         common += WINDOWS_FLAGS
     compiled = []
-    for source in C_SOURCES:
+    sources = C_SOURCES.copy()
+    if platform == "linux":
+        sources.append("studio/font_session.c")
+        common += shlex.split(subprocess.check_output(["pkg-config", "--cflags", "xft"], text=True))
+    for source in sources:
         obj = objects / (source.replace("/", "_") + ".o")
         run([cc, "-std=c17", *common, "-c", source, "-o", obj])
         compiled.append(obj)
@@ -240,7 +244,12 @@ def compile_studio(platform):
     link = (
         ["-static", "-mwindows"]
         if platform == "windows"
-        else ["-static-libgcc", "-static-libstdc++"]
+        else [
+            "-static-libgcc",
+            "-static-libstdc++",
+            "-Wl,--wrap=XftFontOpenPattern",
+            "-Wl,--wrap=XftFontClose",
+        ]
     )
     run([cxx, *compiled, *link, *flags, "-s", "-o", executable])
     print(f"Built {executable.relative_to(ROOT)}", flush=True)
