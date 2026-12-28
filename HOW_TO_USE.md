@@ -31,7 +31,7 @@ classic palette for this session. Check it again to restore the default.
 
 ## Follow the program on Android
 
-In Android 1.1.0, choose **Files > Popcount example**. On **CPU**, apply
+In VM8 Studio for Android 1.1.0 or later, choose **Files > Popcount example**. On **CPU**, apply
 `0xA5` using **Apply input and clock**. Tap **Assemble** and **Run**.
 Once you see `OUT 0x04`, tap **Flowchart**. Follow **Next → 0x0E** and
 **Call → 0x1C**. Compare the **Yes** and **No** paths. The first visit

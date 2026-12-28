@@ -19,7 +19,11 @@ O [guia do primeiro uso](HOW_TO_USE.pt-BR.md) acompanha um exemplo do início ao
 
 O registrador A recebe resultados e o B auxilia os cálculos. PC aponta para a próxima instrução. SP controla uma pilha de 16 bytes. Dos 256 endereços, 238 guardam programa e dados. Os endereços `0xEE` e `0xEF` simulam entrada e saída.
 
-No computador, a partir da versão 1.2.0, pressione **F2** para estudar uma instrução e **F7** para explorar o programa montado. No Android 1.1.0, use **Help > Processor** e **Flowchart**. Experimente os dois caminhos de uma decisão e compare a contagem de visitas após mudar a entrada.
+No computador, a partir da versão 1.2.0, pressione **F2** para estudar uma instrução e **F7** para explorar o programa montado. No VM8 Studio para Android a partir da versão 1.1.0, use **Help > Processor** e **Flowchart**. Experimente os dois caminhos de uma decisão e compare a contagem de visitas após mudar a entrada.
+
+O laço passa oito vezes por `JNZ`. Em sete delas, o processador volta ao início do laço. Na última, ele sai. Onde aparecem essas duas contagens?
+
+![Popcount no VM8 Studio, entrada 0xA5, saída 0x04, sete retornos e uma saída do laço](docs/popcount-flow.png)
 
 ## Compilar e testar no Linux
 

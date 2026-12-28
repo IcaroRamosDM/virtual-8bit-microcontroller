@@ -16,7 +16,7 @@ El reloj de 1 MHz representa un microsegundo por ciclo. La velocidad de la anima
 
 ## Sigue una decisión en el diagrama
 
-Vuelve a `0xA5` y aplica la entrada. En la versión de escritorio 1.2.0, abre **Flowchart** con F7. En Android 1.1.0, toca **Flowchart** encima del editor.
+Vuelve a `0xA5` y aplica la entrada. En la versión de escritorio 1.2.0, abre **Flowchart** con F7. En VM8 Studio para Android a partir de la versión 1.1.0, toca **Flowchart** encima del editor.
 
 1. Sigue **Next** hasta `0x0E`. La instrucción CALL guarda la dirección de retorno.
 2. Elige **Call** hasta `0x1C`. Sigue **Yes** o **No** para ver si el programa suma 1 al contador.

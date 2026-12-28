@@ -19,7 +19,11 @@ La [guía de uso](HOW_TO_USE.es.md) recorre un ejemplo completo. En **Popcount**
 
 El registro A recibe los resultados y B ayuda en los cálculos. PC indica la siguiente instrucción. SP controla una pila de 16 bytes. De las 256 direcciones, 238 almacenan programas y datos. Las direcciones `0xEE` y `0xEF` simulan la entrada y la salida.
 
-En el escritorio, desde la versión 1.2.0, pulsa **F2** para estudiar una instrucción y **F7** para explorar el programa ensamblado. En Android 1.1.0, abre **Help > Processor** y **Flowchart**. Sigue los dos caminos de una decisión y compara el número de visitas tras cambiar la entrada.
+En el escritorio, desde la versión 1.2.0, pulsa **F2** para estudiar una instrucción y **F7** para explorar el programa ensamblado. En VM8 Studio para Android a partir de la versión 1.1.0, abre **Help > Processor** y **Flowchart**. Sigue los dos caminos de una decisión y compara el número de visitas tras cambiar la entrada.
+
+El bucle pasa ocho veces por `JNZ`. El procesador vuelve al inicio siete veces y sale una vez. ¿Dónde se ven ambas cifras?
+
+![Popcount en VM8 Studio, entrada 0xA5, salida 0x04, siete saltos y una salida del bucle](docs/popcount-flow.png)
 
 ## Compilar y probar en Linux
 

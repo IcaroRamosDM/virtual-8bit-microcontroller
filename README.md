@@ -12,6 +12,10 @@ Write Assembly, assemble, run, step, and inspect the simulated CPU in one offlin
 
 Try the [first-run guide](HOW_TO_USE.md) to count the set bits in a byte.
 
+The loop runs eight times. At `JNZ` the processor jumps back seven times and exits once. Can you find those two counts in the diagram?
+
+![Popcount in VM8 Studio, 0xA5 in, 0x04 out, seven jumps and one exit](docs/popcount-flow.png)
+
 Download **VM8 Studio 1.2.0** from [GitHub Releases](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/releases/tag/v1.2.0). Choose the package for your system:
 
 - **Windows x64:** download [`vm8-studio.exe`](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/releases/download/v1.2.0/vm8-studio.exe) and double-click it.
@@ -32,7 +36,7 @@ See [VM8 Studio: usage, compatibility, and rebuilding](docs/STUDIO.md) for pract
 
 The mobile application is available on [Google Play](https://play.google.com/store/apps/details?id=com.icaroramos.vm8studio). Desktop and Android releases are distributed separately; desktop version numbers do not describe the version currently delivered by Google Play.
 
-In Android 1.1.0, tap **Flowchart** to explore the assembled source or **Help > Processor** to follow an instruction. See the [Android walkthrough](HOW_TO_USE.md#follow-the-program-on-android).
+In VM8 Studio for Android 1.1.0 or later, tap **Flowchart** to explore the assembled source or **Help > Processor** to follow an instruction. See the [Android walkthrough](HOW_TO_USE.md#follow-the-program-on-android).
 
 ## Detailed documentation
 
