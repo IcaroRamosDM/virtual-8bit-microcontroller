@@ -1,5 +1,7 @@
 # Virtual 8-bit Microcontroller
 
+English · [Português brasileiro](README.pt-BR.md) · [Español](README.es.md)
+
 [![Checks](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/actions/workflows/checks.yml/badge.svg)](https://github.com/IcaroRamosDM/virtual-8bit-microcontroller/actions/workflows/checks.yml)
 
 A learning project that implements an 8-bit virtual microcontroller in C and executes programs written in a custom Assembly language.
@@ -22,11 +24,15 @@ To try it, leave the included Popcount example and Input `0xA5` selected, then c
 
 Press **Ctrl+Enter** to assemble from the editor. In **F1**, select **System guide (English)** or **Guia em português** to read the offline guides. Each instruction includes a searchable example with the expected result and cycle count.
 
+In VM8 Studio 1.2.0, press **F2** to follow the processor or **F7** to [explore the assembled program](docs/STUDIO.md#follow-the-flowcharts). Identity colors are on by default. Clear **View > Identity colors** to use the classic palette for this session.
+
 See [VM8 Studio: usage, compatibility, and rebuilding](docs/STUDIO.md) for practical editing/debugging examples, platform limitations, and the `make studio-windows`, `make studio-test`, and `make studio-appimage` targets.
 
 ## VM8 Studio for Android
 
 The mobile application is available on [Google Play](https://play.google.com/store/apps/details?id=com.icaroramos.vm8studio). Desktop and Android releases are distributed separately; desktop version numbers do not describe the version currently delivered by Google Play.
+
+In Android 1.1.0, tap **Flowchart** to explore the assembled source or **Help > Processor** to follow an instruction. See the [Android walkthrough](HOW_TO_USE.md#follow-the-program-on-android).
 
 ## Detailed documentation
 

@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APPIMAGE = ROOT / "build/studio-linux/VM8_Studio-x86_64.AppImage"
-PACKAGE_VERSION = "1.1.3-2"
+PACKAGE_VERSION = "1.2.0-1"
 APP_ID = "vm8-studio"
 MANAGED_KEY = "X-VM8-Managed=true"
 
@@ -103,10 +103,31 @@ def require_managed(path):
 
 
 def install_guide(package):
-    guide = (ROOT / "HOW_TO_USE.md").read_text(encoding="utf-8")
-    if not guide.strip():
-        raise ValueError("The first-run guide is empty.")
-    write_file(package / "usr/share/doc/vm8-studio/README.md", guide)
+    # Validate the complete set before creating any files in the package.
+    guides = {}
+    for suffix in ("", ".pt-BR", ".es"):
+        guide = (ROOT / f"HOW_TO_USE{suffix}.md").read_text(encoding="utf-8")
+        if not guide.strip():
+            raise ValueError(f"The first-run guide HOW_TO_USE{suffix}.md is empty.")
+        guides[f"README{suffix}.md"] = guide
+    for name, guide in guides.items():
+        write_file(package / "usr/share/doc/vm8-studio" / name, guide)
+
+
+def set_package_modes(staging):
+    """Set distributable permissions only inside a freshly created package."""
+    # Build hosts may have a restrictive umask. Debian packages are installed
+    # as root, but users need to traverse directories and read every asset.
+    staging.chmod(0o755)
+    for path in staging.rglob("*"):
+        if path.is_symlink():
+            continue
+        if path.is_dir():
+            path.chmod(0o755)
+        elif path.is_file():
+            path.chmod(0o755 if path.stat().st_mode & 0o100 else 0o644)
+        else:
+            raise ValueError(f"Unexpected entry in package: {path.name}")
 
 
 def build_deb(image, version):
@@ -164,6 +185,7 @@ Description: Offline Assembly editor and virtual 8-bit microcontroller
  libraries and fonts. Uses X11 or XWayland; no FUSE mount is required.
 """,
         )
+        set_package_modes(package)
         artifact = temporary / destination.name
         run(["dpkg-deb", "--root-owner-group", "--build", package, artifact])
         artifact.replace(destination)

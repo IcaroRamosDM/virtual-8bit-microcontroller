@@ -1,6 +1,7 @@
 #pragma once
 
 #include "help.h"
+#include "flow_window.h"
 #include "machine.h"
 #include "timing.h"
 #include "source_editor.h"
@@ -27,6 +28,7 @@ enum class Action
   Export,
   Quit,
   Find,
+  GoToError,
   Assemble,
   Run,
   Pause,
@@ -36,6 +38,9 @@ enum class Action
   ClearBreakpoints,
   Demo,
   Popcount,
+  ProgramFlow,
+  ProcessorFlow,
+  IdentityColors,
   Help,
   Apply,
   ApplyClock,
@@ -55,6 +60,7 @@ public:
 
 private:
   friend class SourceEditor;
+  friend class FlowWindow;
   Machine machine_;
   bool source_dirty_ = true;
   bool image_dirty_ = true;
@@ -64,6 +70,7 @@ private:
   std::array<uint8_t, CPU_MEMORY_SIZE> last_memory_{};
   bool memory_valid_ = false;
   HelpWindow help_;
+  FlowWindow flow_;
   ExecutionTimer execution_timer_;
   std::uint32_t clock_hz_ = DEFAULT_CLOCK_HZ;
   Fl_Text_Buffer source_;
@@ -97,10 +104,11 @@ private:
   Fl_Tabs *tabs_;
   Fl_Group *memory_page_;
   Fl_Group *binary_page_;
-  std::array<Fl_Button *, 7> controls_{};
+  std::array<Fl_Button *, 8> controls_{};
   bool loading_ = false;
   bool dirty_ = false;
   bool running_ = false;
+  bool retry_required_ = false;
   bool breakpoint_stop_ = false;
   bool skip_breakpoint_ = false;
   unsigned run_count_ = 0;
@@ -121,6 +129,8 @@ private:
   void apply_clock();
   bool assemble();
   bool ensure_assembled();
+  bool ready_to_execute();
+  void go_to_error();
   bool save(bool choose_path);
   bool save_to(const std::string &path);
   bool read_from(const std::string &path);
@@ -133,6 +143,8 @@ private:
   void step();
   void toggle_breakpoint();
   void reveal_line(size_t line);
+  int test_flowcharts(const std::string &directory);
+  int test_output_recovery(const std::string &directory);
   static void timer(void *context);
   static void action_callback(Fl_Widget *widget, void *data);
 };

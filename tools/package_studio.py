@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 
 from downloads import download_verified
+from linux_desktop import set_package_modes
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path(os.environ.get("VM8_PORTABLE_CACHE", ROOT / "build/studio-portable")).resolve()
@@ -257,6 +258,7 @@ def package():
         temporary = Path(directory)
         appdir = temporary / "AppDir"
         populate_appdir(appdir, executable)
+        set_package_modes(appdir)
         write_appimage(appdir, temporary / "studio.squashfs", image)
     # Keep the matching unpackaged executable for developer diagnostics.
     shutil.copy2(executable, output / "vm8-studio")

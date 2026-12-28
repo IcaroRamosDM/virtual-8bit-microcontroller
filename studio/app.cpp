@@ -1,6 +1,7 @@
 #include "app.h"
 #include "assets.h"
 #include "file_io.h"
+#include "theme.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Native_File_Chooser.H>
 #include <FL/Fl_Image_Surface.H>
@@ -20,27 +21,20 @@ namespace vm8
 {
 namespace
 {
+constexpr bool START_WITH_IDENTITY = true;
+
 constexpr int MARGIN = 18, GAP = 14, TOOLBAR_Y = 100, CONTENT_Y = 179;
 constexpr int LOG_HEIGHT = 187, FOOTER_HEIGHT = 34;
 constexpr int LOG_CAPACITY = 65536;
 constexpr double TIMER_SECONDS = 0.02;
-const Fl_Color BACKGROUND = fl_rgb_color(17, 23, 34);
-const Fl_Color PANEL = fl_rgb_color(25, 34, 48);
-const Fl_Color EDITOR = fl_rgb_color(12, 18, 27);
-const Fl_Color FOREGROUND = fl_rgb_color(225, 233, 242);
-const Fl_Color MUTED = fl_rgb_color(143, 160, 181);
-const Fl_Color ACCENT = fl_rgb_color(64, 213, 190);
-const Fl_Color BLUE = fl_rgb_color(124, 188, 255);
-const Fl_Color YELLOW = fl_rgb_color(240, 206, 128);
-const Fl_Color RED = fl_rgb_color(255, 126, 126);
 const Fl_Text_Display::Style_Table_Entry SYNTAX[] = {
     {FOREGROUND, FL_COURIER, 16, 0, EDITOR},
     {MUTED, FL_COURIER_ITALIC, 16, 0, EDITOR},
     {BLUE, FL_COURIER_BOLD, 16, 0, EDITOR},
     {YELLOW, FL_COURIER, 16, 0, EDITOR},
     {ACCENT, FL_COURIER, 16, 0, EDITOR},
-    {FOREGROUND, FL_COURIER_BOLD, 16, Fl_Text_Display::ATTR_BGCOLOR_EXT, fl_rgb_color(29, 68, 66)},
-    {FOREGROUND, FL_COURIER_BOLD, 16, Fl_Text_Display::ATTR_BGCOLOR_EXT, fl_rgb_color(72, 45, 48)},
+    {FOREGROUND, FL_COURIER_BOLD, 16, Fl_Text_Display::ATTR_BGCOLOR_EXT, EXECUTING},
+    {FOREGROUND, FL_COURIER_BOLD, 16, Fl_Text_Display::ATTR_BGCOLOR_EXT, ERROR_LINE},
 };
 
 std::string text_of(const Fl_Text_Buffer &buffer)
@@ -59,7 +53,7 @@ void format_display(Fl_Text_Display *display, Fl_Text_Buffer *buffer, int size)
   display->textcolor(FOREGROUND);
   display->textfont(FL_COURIER);
   display->textsize(size);
-  display->selection_color(fl_rgb_color(45, 77, 107));
+  display->selection_color(SELECTION);
 }
 
 Fl_Box *heading(const char *text, int size = 12, Fl_Color color = MUTED)
@@ -98,9 +92,7 @@ void configure_theme()
   Fl::option(Fl::OPTION_FNFC_USES_ZENITY, false);
   Fl::option(Fl::OPTION_FNFC_USES_KDIALOG, false);
 #endif
-  Fl::background(25, 34, 48);
-  Fl::background2(12, 18, 27);
-  Fl::foreground(225, 233, 242);
+  set_identity_colors(START_WITH_IDENTITY);
 #ifdef _WIN32
   Fl::set_font(FL_COURIER, " Consolas");
   Fl::set_font(FL_COURIER_BOLD, "BConsolas");
@@ -112,7 +104,7 @@ void configure_theme()
   fl_message_font(FL_HELVETICA, 15);
 }
 
-App::App() : Fl_Double_Window(1480, 920, "VM8 Studio")
+App::App() : Fl_Double_Window(1480, 920, "VM8 Studio"), flow_(*this)
 {
   size_range(900, 580);
   color(BACKGROUND);
@@ -138,6 +130,13 @@ App::App() : Fl_Double_Window(1480, 920, "VM8 Studio")
   menu("&File/Export &binary...", 0, Action::Export, FL_MENU_DIVIDER);
   menu("&File/&Quit", FL_ALT + FL_F + 4, Action::Quit);
   menu("&Edit/&Find...", FL_CTRL + 'f', Action::Find);
+  menu("&Edit/Go to &error", FL_F + 4, Action::GoToError);
+  menu("&View/&Program flowchart", FL_F + 7, Action::ProgramFlow);
+  menu("&View/&Processor flowchart", FL_F + 2, Action::ProcessorFlow, FL_MENU_DIVIDER);
+  menu("&View/&Identity colors",
+       0,
+       Action::IdentityColors,
+       FL_MENU_TOGGLE | (START_WITH_IDENTITY ? FL_MENU_VALUE : 0));
   menu("&Debug/&Assemble", FL_CTRL + FL_Enter, Action::Assemble);
   menu("&Debug/&Run", FL_F + 5, Action::Run);
   menu("&Debug/&Pause", FL_F + 6, Action::Pause);
@@ -148,24 +147,37 @@ App::App() : Fl_Double_Window(1480, 920, "VM8 Studio")
   menu("E&xamples/&Introductory demo", 0, Action::Demo);
   menu("E&xamples/&Popcount", 0, Action::Popcount);
   menu("&Help/&Offline reference", FL_F + 1, Action::Help);
+  menu("&Help/&Explore the processor", 0, Action::ProcessorFlow);
 
-  const char *labels[] =
-      {"Assemble", "Run  /  F5", "Pause", "Step  /  F10", "Reset", "Breakpoint", "Help  /  F1"};
+  const char *labels[] = {"Assemble",
+                          "Run  /  F5",
+                          "Pause",
+                          "Step  /  F10",
+                          "Reset",
+                          "Breakpoint",
+                          "Flowchart",
+                          "Help  /  F1"};
   const Action actions[] = {Action::Assemble,
                             Action::Run,
                             Action::Pause,
                             Action::Step,
                             Action::Reset,
                             Action::Breakpoint,
+                            Action::ProgramFlow,
                             Action::Help};
   for (size_t i = 0; i < controls_.size(); ++i)
   {
     controls_[i] = new Fl_Button(0, TOOLBAR_Y, 100, 36, labels[i]);
     controls_[i]->box(FL_FLAT_BOX);
-    controls_[i]->color(i < 2 ? ACCENT : PANEL);
-    controls_[i]->labelcolor(i < 2 ? EDITOR : FOREGROUND);
+    controls_[i]->color(i < 2 ? PRIMARY : PANEL);
+    controls_[i]->labelcolor(i < 2 ? ON_PRIMARY : FOREGROUND);
     controls_[i]->labelfont(FL_HELVETICA_BOLD);
     controls_[i]->labelsize(13);
+    if (actions[i] == Action::ProgramFlow)
+    {
+      controls_[i]->tooltip(
+          "F7: assemble changed source and explore paths. F2: explore the processor.");
+    }
     controls_[i]->callback(action_callback,
                            reinterpret_cast<void *>(static_cast<intptr_t>(actions[i])));
   }
@@ -179,7 +191,7 @@ App::App() : Fl_Double_Window(1480, 920, "VM8 Studio")
   editor_->linenumber_size(13);
   editor_->linenumber_fgcolor(MUTED);
   editor_->linenumber_bgcolor(PANEL);
-  editor_->cursor_color(ACCENT);
+  editor_->cursor_color(LINK);
   editor_
       ->highlight_data(&styles_, SYNTAX, sizeof SYNTAX / sizeof SYNTAX[0], 'A', nullptr, nullptr);
   source_.add_modify_callback(
@@ -299,6 +311,15 @@ int App::handle(int event)
         case FL_F + 1:
           act(Action::Help);
           return 1;
+        case FL_F + 2:
+          act(Action::ProcessorFlow);
+          return 1;
+        case FL_F + 7:
+          act(Action::ProgramFlow);
+          return 1;
+        case FL_F + 4:
+          act(Action::GoToError);
+          return 1;
         case FL_F + 5:
           act(Action::Run);
           return 1;
@@ -371,7 +392,8 @@ void App::layout()
   int x = MARGIN;
   for (auto *control : controls_)
   {
-    const int width = 110;
+    const int width =
+        std::min(110, (w() - 2 * MARGIN + 8) / static_cast<int>(controls_.size()) - 8);
     control->resize(x, TOOLBAR_Y, width, 36);
     x += width + 8;
   }
@@ -423,6 +445,7 @@ void App::append_log(const std::string &text)
 
 void App::set_source(const std::string &text, const std::string &path, bool modified)
 {
+  flow_.hide();
   pause("");
   loading_ = true;
   source_.text(text.c_str());
@@ -433,7 +456,8 @@ void App::set_source(const std::string &text, const std::string &path, bool modi
   image_dirty_ = source_dirty_ = true;
   machine_.breakpoints.fill(false);
   machine_.image = AssemblyImage{};
-  cpu_reset(&machine_.cpu);
+  machine_.reset(0);
+  retry_required_ = false;
   execution_timer_.reset();
   error_line_ = 0;
   editor_->insert_position(0);
@@ -447,12 +471,15 @@ void App::changed()
   {
     return;
   }
+  flow_.hide();
   pause("");
   dirty_ = true;
   machine_.assembled = false;
   image_dirty_ = source_dirty_ = true;
   error_line_ = 0;
-  set_status("Source changed / Assemble to update the program and source mapping");
+  set_status(retry_required_
+                 ? "Source changed / Ctrl+Enter: Assemble again / F5: Run after assembly"
+                 : "Source changed / Assemble to update the program and source mapping");
   refresh();
 }
 
@@ -468,6 +495,25 @@ void App::refresh()
   char state[512];
   char bits[9]{};
   const unsigned output = cpu_get_output_port(&cpu);
+  const bool previous = !machine_.assembled && cpu.cycle_count != 0;
+  std::string heading = previous ? "PREVIOUS CPU" : "LIVE CPU";
+  if (machine_.output_history.at_write != OUTPUT_UNWRITTEN)
+  {
+    char value[16];
+    std::snprintf(value, sizeof value, " / OUT 0x%02X", output);
+    heading += value;
+    heading += machine_.output_history.at_write >= 0 ? " from " : " / ";
+    heading += machine_.output_source();
+  }
+  else if (retry_required_ && !machine_.assembled && !previous)
+  {
+    heading = "CPU / No output yet";
+  }
+  else
+  {
+    heading += previous || cpu.cycle_count > 0 ? " / OUT not written" : " / REGISTERS AND PORTS";
+  }
+  cpu_title_->copy_label(heading.c_str());
   for (unsigned bit = 0; bit < 8; ++bit)
   {
     bits[bit] = (output & (1U << (7 - bit))) ? '1' : '0';
@@ -488,7 +534,7 @@ void App::refresh()
                 output,
                 bits,
                 static_cast<unsigned long long>(cpu.cycle_count),
-                !machine_.assembled ? (machine_.image.byte_count ? "PREVIOUS" : "UNASSEMBLED")
+                !machine_.assembled ? (previous ? "PREVIOUS" : "UNASSEMBLED")
                 : running_          ? "RUNNING"
                 : cpu.halted        ? "HALTED"
                                     : "PAUSED");
@@ -506,11 +552,20 @@ void App::refresh()
                                     : "Assemble the current source to inspect its bytes.\n");
   }
   char caption[128];
-  std::snprintf(caption,
-                sizeof caption,
-                "SOURCE / ASSEMBLY%s%s",
-                machine_.assembled ? " / " : "",
-                machine_.assembled ? "BYTECODE READY" : "");
+  if (error_line_)
+  {
+    std::snprintf(caption,
+                  sizeof caption,
+                  "SOURCE / ERROR ON LINE %zu / F4: Go to error",
+                  error_line_);
+  }
+  else
+  {
+    std::snprintf(caption,
+                  sizeof caption,
+                  "SOURCE / ASSEMBLY%s",
+                  machine_.assembled ? " / BYTECODE READY" : "");
+  }
   editor_title_->copy_label(caption);
   if (running_)
   {
@@ -686,22 +741,40 @@ void App::reveal_line(size_t line)
   editor_->show_insert_position();
 }
 
+void App::go_to_error()
+{
+  if (!error_line_)
+  {
+    set_status("No error line in the current source / Ctrl+Enter: Assemble");
+    return;
+  }
+  // A previous Find selection must not be replaced when typing the correction.
+  source_.unselect();
+  editor_->take_focus();
+  reveal_line(error_line_);
+}
+
 bool App::assemble()
 {
   pause("");
   uint8_t input;
   if (!get_input(input))
   {
+    retry_required_ = true;
     return false;
   }
   image_dirty_ = true;
   const bool success = machine_.assemble(text_of(source_), input);
+  retry_required_ = !success;
   error_line_ = success ? 0 : machine_.image.error_line;
   if (!success)
   {
     append_log(machine_.messages);
-    set_status("Assembly failed / Check the event log and highlighted source line");
-    reveal_line(error_line_);
+    set_status("Assembly failed / Check the event log / Ctrl+Enter: Assemble again");
+    if (error_line_)
+    {
+      go_to_error();
+    }
   }
   else
   {
@@ -715,7 +788,7 @@ bool App::assemble()
                   static_cast<unsigned>(machine_.image.instruction_count),
                   static_cast<unsigned>(machine_.image.symbol_count));
     append_log(message);
-    set_status(message);
+    set_status("Assembled / CPU reset / F5: Run / F10: Step");
     breakpoint_stop_ = false;
   }
   refresh();
@@ -724,7 +797,19 @@ bool App::assemble()
 
 bool App::ensure_assembled()
 {
-  return machine_.assembled || assemble();
+  return (machine_.assembled && !retry_required_) || assemble();
+}
+
+bool App::ready_to_execute()
+{
+  // Keep first-run auto-assembly. After a failure, rebuilding and running
+  // require separate gestures, even after the user has edited the source.
+  if (retry_required_)
+  {
+    set_status("Execution blocked / Correct the error, then press Ctrl+Enter to assemble again");
+    return false;
+  }
+  return ensure_assembled();
 }
 
 void App::pause(const std::string &reason)
@@ -746,7 +831,7 @@ void App::pause(const std::string &reason)
 
 void App::run()
 {
-  if (running_ || !ensure_assembled())
+  if (running_ || !ready_to_execute())
   {
     return;
   }
@@ -824,7 +909,7 @@ void App::tick()
 void App::step()
 {
   pause("");
-  if (!ensure_assembled())
+  if (!ready_to_execute())
   {
     return;
   }
@@ -1038,6 +1123,7 @@ void App::act(Action action)
       if (may_replace())
       {
         pause("");
+        flow_.hide();
         help_.hide();
         hide();
       }
@@ -1064,6 +1150,9 @@ void App::act(Action action)
       }
       break;
     }
+    case Action::GoToError:
+      go_to_error();
+      break;
     case Action::Assemble:
       (void)assemble();
       break;
@@ -1108,6 +1197,17 @@ void App::act(Action action)
         set_status("Example loaded / Save As to keep your own copy");
       }
       break;
+    case Action::ProgramFlow:
+    case Action::ProcessorFlow:
+      flow_.open(action == Action::ProcessorFlow);
+      break;
+    case Action::IdentityColors:
+      // FLTK toggles the checkmark before dispatching this command.
+      if (const auto *item = menu_->find_item_with_argument(static_cast<long>(action)))
+      {
+        set_identity_colors(item->value() != 0);
+      }
+      break;
     case Action::Help:
       help_.open();
       break;
@@ -1141,6 +1241,259 @@ int App::shortcut_test()
     Fl::wait(TIMER_SECONDS);
   }
   return machine_.assembled && !dirty_ && text_of(source_) == popcount_source ? 0 : 1;
+}
+
+int App::test_output_recovery(const std::string &directory)
+{
+  constexpr unsigned first_cycles = 126, next_cycles = 138;
+  constexpr unsigned first_output = 4, next_output = 8;
+  const auto finish_run = [this]()
+  {
+    act(Action::Run);
+    const auto deadline = ExecutionTimer::Clock::now() + std::chrono::seconds(10);
+    while (running_ && ExecutionTimer::Clock::now() < deadline)
+    {
+      Fl::wait(TIMER_SECONDS);
+    }
+    return !running_ && machine_.cpu.halted;
+  };
+  set_source(popcount_source, "", false);
+  log_.text("");
+  clock_input_->value("1000000");
+  act(Action::ApplyClock);
+  trace_->value(1);
+  speed_->value(1);
+  input_->value("0xA5");
+  if (!finish_run() || machine_.cpu.cycle_count != first_cycles ||
+      machine_.cpu.output_port != first_output)
+  {
+    return 41;
+  }
+  input_->value("0xFF");
+  act(Action::Apply);
+  const int error_position = source_.length();
+  source_.append("LDI A 1\n; keep this edit\n");
+  const auto edited = text_of(source_);
+  const auto previous = [this]()
+  {
+    return machine_.cpu.cycle_count == first_cycles && machine_.cpu.output_port == first_output &&
+           machine_.cpu.register_a == first_output && machine_.cpu.input_port == 0xFF &&
+           std::string(cpu_title_->label()).find("PREVIOUS CPU / OUT 0x04 from IN 0xA5") !=
+               std::string::npos;
+  };
+  source_.select(0, 3);
+  act(Action::Assemble);
+  if (!previous() || !error_line_ || !dirty_ || machine_.assembled ||
+      editor_->insert_position() != error_position || Fl::focus() != editor_ || source_.selected())
+  {
+    return 42;
+  }
+  editor_->insert_position(0);
+  input_->take_focus();
+  act(Action::GoToError);
+  if (editor_->insert_position() != error_position || Fl::focus() != editor_ ||
+      text_of(source_) != edited || !capture(*this, directory + "/previous-output.png"))
+  {
+    return 43;
+  }
+  act(Action::Run);
+  act(Action::Step);
+  if (running_ || !previous() || text_of(source_) != edited)
+  {
+    return 44;
+  }
+  source_.remove(error_position, source_.line_end(error_position) + 1);
+  act(Action::Run);
+  act(Action::Step);
+  if (running_ || !previous() || error_line_ || machine_.assembled)
+  {
+    return 45;
+  }
+  act(Action::Assemble);
+  if (!machine_.assembled || running_ || machine_.cpu.cycle_count != 0 ||
+      machine_.cpu.output_port != 0 || machine_.output_history.at_write != OUTPUT_UNWRITTEN ||
+      machine_.source != std::string(popcount_source) + "; keep this edit\n" ||
+      !capture(*this, directory + "/reassembled.png"))
+  {
+    return 46;
+  }
+  if (!finish_run() || machine_.cpu.cycle_count != next_cycles ||
+      machine_.cpu.output_port != next_output || machine_.cpu.register_a != next_output ||
+      machine_.output_history.at_write != 0xFF || !capture(*this, directory + "/new-output.png"))
+  {
+    return 47;
+  }
+  set_source("LDI A 1\n", "", true);
+  act(Action::Assemble);
+  if (machine_.assembled || machine_.cpu.cycle_count || error_line_ != 1 ||
+      std::string(cpu_title_->label()) != "CPU / No output yet")
+  {
+    return 48;
+  }
+  set_source("HALT\n", "", false);
+  act(Action::Assemble);
+  input_->value("256");
+  act(Action::Assemble);
+  act(Action::Step);
+  act(Action::Run);
+  if (!retry_required_ || running_ || machine_.cpu.cycle_count || Fl::focus() != input_)
+  {
+    return 49;
+  }
+  return 0;
+}
+
+int App::test_flowcharts(const std::string &directory)
+{
+  input_->value("0xA5");
+  set_source(popcount_source, "", false);
+  controls_[6]->do_callback();
+  if (!flow_.shown() || !machine_.assembled || machine_.cpu.cycle_count ||
+      flow_.lesson_.nodes.size() != 7 ||
+      flow_.lesson_.status.find("OUT 0x04") == std::string::npos ||
+      flow_.lesson_.status.find("126 cycles") == std::string::npos ||
+      !capture(flow_, directory + "/program-flow.png"))
+  {
+    return 50;
+  }
+  // From the entry follow CALL, JZ, RET and finally the loop back.
+  for (const auto *address : {"0x0E", "0x1C", "0x27", "0x10", "0x0E"})
+  {
+    flow_.routes_[0]->do_callback();
+    if (flow_.lesson_.nodes[flow_.selected_].address != address)
+    {
+      std::fprintf(stderr,
+                   "Flow path: expected %s, got %s\n",
+                   address,
+                   flow_.lesson_.nodes[flow_.selected_].address.c_str());
+      return 51;
+    }
+  }
+  flow_.back_->do_callback();
+  if (flow_.selected_ != 2 || !capture(flow_, directory + "/branch.png"))
+  {
+    return 52;
+  }
+  const int position = source_.skip_lines(0, static_cast<int>(flow_.lesson_.nodes[2].line - 1));
+  flow_.source_->do_callback();
+  if (flow_.shown() || editor_->insert_position() != position || Fl::focus() != editor_)
+  {
+    return 53;
+  }
+
+  act(Action::Step);
+  const Cpu before = machine_.cpu;
+  const auto *toggle = menu_->find_item_with_argument(static_cast<long>(Action::IdentityColors));
+  const auto matches_theme = [toggle](bool identity)
+  {
+    const auto accent = identity ? fl_rgb_color(0xFF, 0xD2, 0x1A) : fl_rgb_color(0x40, 0xD5, 0xBE);
+    const auto primary = identity ? fl_rgb_color(0x02, 0x54, 0xFD) : fl_rgb_color(0x40, 0xD5, 0xBE);
+    return toggle && (toggle->value() != 0) == identity && Fl::get_color(ACCENT) == accent &&
+           Fl::get_color(PRIMARY) == primary;
+  };
+  if (!matches_theme(START_WITH_IDENTITY) ||
+      !capture(*this, directory + (START_WITH_IDENTITY ? "/identity.png" : "/classic.png")))
+  {
+    return 54;
+  }
+  menu_->picked(toggle);
+  if (!matches_theme(!START_WITH_IDENTITY) ||
+      !capture(*this, directory + (START_WITH_IDENTITY ? "/classic.png" : "/identity.png")))
+  {
+    return 55;
+  }
+  act(Action::ProcessorFlow);
+  if (!flow_.processor_ || !capture(flow_, directory + "/processor-flow.png"))
+  {
+    return 56;
+  }
+  flow_.program_->do_callback();
+  flow_.select(4);
+  flow_.size(840, 540);
+  if (flow_.processor_ || machine_.cpu.cycle_count != before.cycle_count ||
+      machine_.cpu.program_counter != before.program_counter ||
+      machine_.cpu.register_a != before.register_a || machine_.cpu.halted ||
+      !capture(flow_, directory + "/flow-narrow.png"))
+  {
+    return 57;
+  }
+  flow_.processor_button_->do_callback();
+  flow_.select(5);
+  if (!capture(flow_, directory + "/processor-narrow.png"))
+  {
+    return 67;
+  }
+  flow_.close_->do_callback();
+  menu_->picked(toggle);
+  if (!matches_theme(START_WITH_IDENTITY))
+  {
+    return 58;
+  }
+  source_.append("INVALID\n");
+  act(Action::ProgramFlow);
+  if (machine_.assembled || !error_line_ || flow_.shown())
+  {
+    return 59;
+  }
+  act(Action::ProcessorFlow);
+  if (!flow_.shown() || !flow_.processor_)
+  {
+    return 60;
+  }
+  flow_.program_->do_callback();
+  if (flow_.shown())
+  {
+    return 61;
+  }
+  set_source(".BYTE 1\n", "", false);
+  act(Action::ProgramFlow);
+  if (!flow_.shown() || !flow_.lesson_.nodes.empty() || flow_.source_->visible())
+  {
+    return 62;
+  }
+  flow_.hide();
+  set_source("CALL fn\nCALL fn\nCALL fn\nHALT\nfn:\nRET\n", "", false);
+  act(Action::ProgramFlow);
+  flow_.follow(0);
+  if (!flow_.destinations_->visible() || flow_.destinations_->size() != 4)
+  {
+    return 63;
+  }
+  flow_.destinations_->value(2);
+  flow_.destinations_->do_callback();
+  if (flow_.selected_ != 3)
+  {
+    return 64;
+  }
+  set_source("loop:\nJMP loop\n", "", false);
+  if (flow_.shown())
+  {
+    return 65;
+  }
+  act(Action::ProgramFlow);
+  if (!flow_.lesson_.warning || flow_.lesson_.status.find("limit") == std::string::npos ||
+      !capture(flow_, directory + "/flow-limit.png"))
+  {
+    return 66;
+  }
+  std::string full;
+  for (int index = 0; index < CPU_PROGRAM_MEMORY_SIZE; ++index)
+  {
+    full += "HALT\n";
+  }
+  set_source(full, "", false);
+  act(Action::ProgramFlow);
+  flow_.select(CPU_PROGRAM_MEMORY_SIZE - 1);
+  if (flow_.selected_ != CPU_PROGRAM_MEMORY_SIZE - 1 || !flow_.scroll_->visible() ||
+      flow_.lesson_.nodes.back().address != "0xED" ||
+      flow_.lesson_.status.find("1 cycle ") == std::string::npos)
+  {
+    return 68;
+  }
+  flow_.hide();
+  std::puts(
+      "Flowcharts: assembly, call, branch, return, source navigation, CPU isolation, colors, stale source, data and cycle limit passed.");
+  return 0;
 }
 
 int App::smoke_test(const std::string &directory)
@@ -1352,6 +1705,14 @@ int App::smoke_test(const std::string &directory)
   if (execution_timer_.seconds() != 0.0 || machine_.cpu.cycle_count != 0 || clock_hz_ != 1000)
   {
     return 33;
+  }
+  if (const int failed = test_output_recovery(directory))
+  {
+    return failed;
+  }
+  if (const int failed = test_flowcharts(directory))
+  {
+    return failed;
   }
   help_.open();
   Fl::check();

@@ -17,9 +17,10 @@ class DesktopInstallationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             package = Path(directory)
             desktop.install_guide(package)
-            guide = package / "usr/share/doc/vm8-studio/README.md"
-            self.assertEqual(guide.read_bytes(), (ROOT / "HOW_TO_USE.md").read_bytes())
-            self.assertEqual(guide.stat().st_mode & 0o777, 0o644)
+            for suffix in ("", ".pt-BR", ".es"):
+                guide = package / "usr/share/doc/vm8-studio" / f"README{suffix}.md"
+                self.assertEqual(guide.read_bytes(), (ROOT / f"HOW_TO_USE{suffix}.md").read_bytes())
+                self.assertEqual(guide.stat().st_mode & 0o777, 0o644)
 
     def test_missing_or_empty_guide_stops_packaging(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -30,6 +31,13 @@ class DesktopInstallationTests(unittest.TestCase):
                     desktop.install_guide(package)
                 (root / "HOW_TO_USE.md").write_text("  \n")
                 with self.assertRaisesRegex(ValueError, "first-run guide"):
+                    desktop.install_guide(package)
+                (root / "HOW_TO_USE.md").write_text("English")
+                (root / "HOW_TO_USE.pt-BR.md").write_text("Portuguese")
+                with self.assertRaises(FileNotFoundError):
+                    desktop.install_guide(package)
+                (root / "HOW_TO_USE.es.md").write_text("")
+                with self.assertRaisesRegex(ValueError, "HOW_TO_USE.es"):
                     desktop.install_guide(package)
             self.assertFalse(package.exists())
 
@@ -103,6 +111,28 @@ class DesktopInstallationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "AppImage"):
                 desktop.extract_image(image, temporary)
             self.assertFalse((temporary / "studio.AppImage").exists())
+
+    def test_package_readable_without_touching_external_link_targets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            staging = root / "package"
+            app = staging / "bin"
+            app.mkdir(parents=True, mode=0o700)
+            executable = app / "runner"
+            executable.write_text("#!/bin/sh")
+            executable.chmod(0o700)
+            data = staging / "guide"
+            data.write_text("Guide")
+            data.chmod(0o600)
+            external = root / "outside"
+            external.write_text("Private")
+            external.chmod(0o600)
+            (staging / "link").symlink_to(external)
+            desktop.set_package_modes(staging)
+            for path in (staging, app, executable):
+                self.assertEqual(path.stat().st_mode & 0o777, 0o755)
+            self.assertEqual(data.stat().st_mode & 0o777, 0o644)
+            self.assertEqual(external.stat().st_mode & 0o777, 0o600)
 
     def test_reject_invalid_package_version(self):
         with self.assertRaisesRegex(ValueError, "package version"):

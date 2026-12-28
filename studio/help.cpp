@@ -1,5 +1,6 @@
 #include "help.h"
 #include "assets.h"
+#include "theme.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl.H>
 #include <algorithm>
@@ -56,12 +57,49 @@ five VM8 bytes and executes in three simulated instruction cycles.
 Search at the top of this window to find instructions and concepts.
 The instruction reference is embedded from the same help as the CLI.
 )HELP"});
+  entries_.push_back({"Read a flowchart", R"HELP(FOLLOW A PROGRAM THROUGH THE CPU
+
+Start with Examples > Popcount. Apply input 0xA5 and press F7.
+The preview starts from reset on a private copy. The debugger
+pauses. A fresh assembly resets the CPU as usual. Opening the
+chart again on the same image preserves your PC and registers.
+
+Each box groups consecutive instructions. The address on the
+left is the first byte. The count on the right shows how many
+times this input entered the block. A zero count means a path
+was not observed. It might run with a different input.
+
+Select a block, then follow the arrows using the buttons:
+  CALL saves the return address. Follow it into the subroutine.
+  JZ tests the zero flag. Try both Yes and No.
+  RET uses the stack. Only observed destinations are shown.
+  JNZ loops back seven times and falls through once.
+  HALT stops. Check the preview for OUT 0x04 after 126 cycles.
+
+Use Up and Down on the chart to change blocks. Enter follows
+the first route. Backspace retraces your selections. Go to source
+opens the selected block in the editor. Escape closes the chart.
+
+Large graphs show long arrows around the selected block.
+The map excludes data bytes and operands. The preview stops on
+a missing mapping, changed instruction, stack fault or after
+10000 instructions. It ignores breakpoints and keeps IN fixed.
+The processor diagram (F2) explains each stage of one VM8 cycle.
+)HELP"});
   entries_.push_back({"Controls and shortcuts", R"HELP(PROGRAM CONTROLS
 
 Assemble (Ctrl+Enter)
   Translate the current editor contents into VM8 bytes. Success resets
   the CPU and loads the new program. Errors show the source line and
   reason. A failed assembly never runs an older program silently.
+  Press F4 to return to the error. Correct it, press Ctrl+Enter to
+  assemble again, then use Run or Step when you are ready.
+
+Flowcharts (F7 and F2)
+  Flowchart or F7 assembles changed source and shows your program.
+  F2 opens a guided diagram of the processor, even before assembly.
+  View > Identity colors is checked at startup. Clear it
+  for the classic palette. Check it again to restore the default.
 
 Run (F5)
   Assemble changed source if needed, then execute from the current PC.
@@ -91,6 +129,10 @@ Input / Apply
   Set the virtual byte at address 0xEE. Use 0..255 or 0x00..0xFF.
   Changing input does not reset the CPU. Apply is separate from editing
   the field. The byte is also applied when assembling or resetting.
+  IN shows the current port. The CPU heading identifies the input read
+  by LDA before the last OUT write, even after Apply. Multiple inputs
+  means different bytes were read since reset. No IN read means the
+  program wrote OUT without reading the input port.
 
 Clock (Hz) / Apply
   Choose a decimal integer from 1 to 1000000000 Hz. Click its Apply
@@ -235,7 +277,7 @@ TRY IT
       this);
   topics_ = new Fl_Hold_Browser(16, 64, 236, h() - 80);
   topics_->textsize(14);
-  topics_->selection_color(fl_rgb_color(29, 83, 79));
+  topics_->selection_color(TOPIC);
   topics_->callback(
       [](Fl_Widget *, void *p)
       {

@@ -41,12 +41,35 @@ bool Machine::assemble(const std::string &text, uint8_t input)
 
 void Machine::reset(uint8_t input)
 {
+  output_history = output_history_empty();
   cpu_reset(&cpu);
   if (assembled)
   {
     (void)cpu_load_program(&cpu, image.bytes, image.byte_count);
   }
   cpu_set_input_port(&cpu, input);
+}
+
+std::string Machine::output_source() const
+{
+  switch (output_history.at_write)
+  {
+    case OUTPUT_UNWRITTEN:
+      return "OUT not written";
+    case OUTPUT_NO_INPUT:
+      return "No IN read";
+    case OUTPUT_MULTIPLE_INPUTS:
+      return "Multiple inputs";
+    default:
+    {
+      char label[32];
+      std::snprintf(label,
+                    sizeof label,
+                    "IN 0x%02X",
+                    static_cast<unsigned>(output_history.at_write));
+      return label;
+    }
+  }
 }
 
 const char *Machine::result_name(CpuStepResult result)
@@ -72,6 +95,7 @@ CpuStepResult Machine::step(std::string *trace)
   const uint8_t address = cpu.program_counter;
   const uint8_t opcode = cpu_read_memory(&cpu, address);
   const auto *metadata = instruction_set_find_by_opcode(opcode);
+  output_history_observe(&output_history, &cpu);
   const CpuStepResult result = cpu_step(&cpu);
   if (trace)
   {
@@ -155,6 +179,7 @@ int self_test()
       machine.step();
     }
     if (!machine.cpu.halted || cpu_get_output_port(&machine.cpu) != expected ||
+        machine.output_history.at_write != static_cast<int>(input) ||
         machine.cpu.stack_pointer != CPU_STACK_EMPTY_POINTER ||
         machine.cpu.cycle_count != 114 + 3 * expected)
     {

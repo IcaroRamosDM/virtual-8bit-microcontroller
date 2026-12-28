@@ -20,6 +20,8 @@ URL = (
     f"https://github.com/fltk/fltk/releases/download/release-{VERSION}/fltk-{VERSION}-source.tar.gz"
 )
 C_SOURCES = [
+    "studio/output_history.c",
+    "studio/flow_graph.c",
     "src/cpu.c",
     "src/byte_value.c",
     "src/instruction_set.c",

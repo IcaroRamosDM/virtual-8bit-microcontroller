@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 - 2026-12-28
+
+- Follow the processor from reset to the next instruction with F2. Open
+  the assembled program with F7 to see branches, calls, returns, visits
+  and the first register changes in each block.
+- Track the input used when a program writes its output. Retain the previous
+  result for inspection after a failed assembly and return to errors with F4.
+- Start with the blue, violet and yellow palette. The classic palette is
+  available under View.
+- Include first-run instructions in English, Brazilian Portuguese and
+  Spanish with the Debian package.
+
 ## 1.1.3 - 2026-12-27
 
 - Debian revision 2 installs the first-run guide alongside the copyright

@@ -187,7 +187,17 @@ studio-file-test: build/test_studio_file_io
 
 studio-file-windows-build: build/windows-tests/test_studio_file_io.exe
 
-studio-test: studio-linux studio-timing-test studio-file-test
+.PHONY: studio-flow-test
+STUDIO_FLOW_SOURCES := studio/flow_graph.c src/cpu.c src/instruction_set.c \
+	$(filter-out assembler/main.c,$(ASSEMBLER_SOURCES)) tests/test_studio_flow.c
+build/test_studio_flow: $(STUDIO_FLOW_SOURCES) studio/flow_graph.h $(HEADERS) $(ASSEMBLER_HEADERS) Makefile
+	mkdir -p build
+	$(CC) $(CPPFLAGS) -Istudio $(CFLAGS) $(STUDIO_FLOW_SOURCES) -o $@
+
+studio-flow-test: build/test_studio_flow
+	./build/test_studio_flow
+
+studio-test: studio-linux studio-timing-test studio-file-test studio-flow-test
 	mkdir -p build/studio-smoke
 	./build/studio-linux/vm8-studio --self-test
 	xvfb-run -a -s '-screen 0 1600x1000x24' ./build/studio-linux/vm8-studio --ui-smoke-test build/studio-smoke

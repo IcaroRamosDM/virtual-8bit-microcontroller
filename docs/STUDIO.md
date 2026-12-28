@@ -9,13 +9,15 @@ Download the files attached to [GitHub Releases](https://github.com/IcaroRamosDM
 | Computer | Copy this one file | Start it |
 | --- | --- | --- |
 | Windows x64 | `build/studio-windows/vm8-studio.exe` | Double-click the `.exe`. |
-| Ubuntu/Debian x86-64 desktop | `build/studio-linux/vm8-studio_1.1.3-2_amd64.deb` | Open with the graphical software installer, install, then search for **VM8 Studio**. |
+| Ubuntu/Debian x86-64 desktop | `build/studio-linux/vm8-studio_1.2.0-1_amd64.deb` | Open with the graphical software installer, install, then search for **VM8 Studio**. |
 | Linux x86-64 desktop | `build/studio-linux/VM8_Studio-x86_64.AppImage` | Allow execution if necessary, then double-click the AppImage. |
 
 Choose the package for the target operating system. The host is 64-bit; the simulated microcontroller is still 8-bit. ARM computers, 32-bit operating systems, macOS, and non-glibc Linux distributions are not targets of these builds.
 
-These paths describe desktop release 1.1.3. Debian revision 2 also installs
-the [first-run guide](../HOW_TO_USE.md) at `/usr/share/doc/vm8-studio/README.md`.
+The 1.2.0 Debian package includes the first-run guides under
+`/usr/share/doc/vm8-studio/`. Open [README.md](../HOW_TO_USE.md) for English,
+[README.pt-BR.md](../HOW_TO_USE.pt-BR.md) for Portuguese or
+[README.es.md](../HOW_TO_USE.es.md) for Spanish.
 
 ### Application icons
 
@@ -95,6 +97,51 @@ The GUI displays PC in hexadecimal: `0x1C` is decimal `28`, as printed by the CL
 
 For another run, change Input to `0xFF`, click **Reset**, then **Run**. Expect `OUT = 0x08` and `138` cycles. With input `0x00`, expect `OUT = 0x00` and `114` cycles. Reset applies the current Input field and reloads the assembled program.
 
+## Follow the flowcharts
+
+VM8 Studio 1.2.0 includes two interactive diagrams.
+
+- **Processor** (F2) starts at reset. Follow a sample addition through the
+  registers, the flags, a conditional jump and the output port. Compare the
+  final PC with the address of HALT. Fetch advances PC by one byte before
+  the CPU stops.
+- **Flowchart** (F7) pauses execution and assembles changed source. A new
+  assembly resets the CPU. If the source has an error, correct the highlighted
+  line first. Opening an existing image preserves its current registers,
+  memory, breakpoints and output. The preview runs on a separate CPU from
+  reset with the applied input held fixed and ignores breakpoints.
+
+Each box groups up to seven consecutive instructions. Its address marks the
+first opcode. The count shows how many times the preview entered that group.
+The right pane shows the first complete visit, addresses, source lines and
+the effect of each instruction. A and B hold data. SP points to the stack.
+Z and C show the zero and carry flags.
+
+Apply `0xA5` to **Popcount**, press **F7** and try this route.
+
+1. Choose **Next** to reach **CALL** at `0x0E`. The CPU saves `0x10`.
+2. Follow **Call** to `0x1C`. The diamond tests whether the low bit was
+   zero. Follow **No** to see the increment or **Yes** to skip it.
+3. Follow **Return** from `0x27` to `0x10`. **JNZ** takes the loop seven
+   times and exits once. Follow **No** to see the output store and HALT.
+4. Change the input to `0xFF`, click **Apply** and reopen the diagram.
+   The increment now runs eight times. OUT becomes `0x08` after 138 cycles.
+
+Click a box or use Up and Down. Enter follows its first path. Backspace
+retraces your selections. **Go to source** opens the first instruction of the
+selected group. **Esc** closes the window. In large diagrams, select a box
+to see its long connections. Use the destination list for shared returns.
+
+The arrows show possible transfers. A count of zero only describes the
+current input. A return address comes from the stack, so RET shows only
+destinations reached by the preview. Data and operand bytes have no boxes.
+The preview stops at 10,000 instructions, a CPU fault, an unmapped address
+or a modified instruction. It leaves the original map visible.
+
+Studio opens with **View > Identity colors** checked.
+Clear it to switch the editor, syntax, help and diagrams to classic colors.
+Check it again or restart Studio to restore the default palette.
+
 ## Write your own program
 
 Choose **File > New**, replace the editor contents with the following program, and choose **File > Save As** to save it as `addition.asm` in a writable folder:
@@ -171,6 +218,7 @@ Pause while the program is running, wait a few seconds, then continue with Run. 
 | New / Open / Save | Ctrl+N / Ctrl+O / Ctrl+S | Create, open, or save Assembly text. |
 | Save As | Ctrl+Shift+S | Choose another source-file path. |
 | Find | Ctrl+F | Search the source; search wraps to its beginning. |
+| Go to error | F4 | Return to the line reported by the assembler without changing the text. |
 | Assemble | Ctrl+Enter | Translate the editor text, then reset and load the CPU on success. |
 | Run | F5 | Assemble changed source if necessary, then execute from the current PC. |
 | Pause | F6 | Stop automatic execution without resetting the CPU. |
@@ -190,7 +238,11 @@ Press **F1** and select an instruction on the left. Each instruction has its syn
 
 For example, `LDI A, 0x2A` puts a literal value into A; `LDA 0x2A` reads a value from memory address `0x2A`. Search for LDI and LDA to compare their reference entries.
 
-An error such as `LDI A 1` is reported with its source line and missing-comma explanation. The editor highlights that line. A failed assembly does not silently execute a previous binary. Editing source pauses execution and invalidates the assembled mapping until the source is assembled again.
+An error such as `LDI A 1` is reported with its source line and missing-comma explanation. The editor highlights that line and places the cursor there. Use **Edit > Go to error** (F4) to return to it before making changes. Correct the source, then press **Ctrl+Enter**. After a failed assembly, Run and Step wait for a successful rebuild. Assembling alone resets the CPU and executes zero instructions.
+
+The CPU heading shows which input the program read before its last output write. In Popcount, changing Input from `0xA5` to `0xFF` and clicking **Apply** changes the port immediately. The previous result is still `0x04` from `0xA5` in 126 cycles. It remains available for inspection if assembly fails. After correcting the source and assembling again, click **Run** for `0x08` in 138 cycles.
+
+**Multiple inputs** means the program read different values with `LDA 0xEE` since reset and before the last `STA 0xEF`. **No IN read** means it wrote the output without reading this port. The indicator records port access. It does not analyze dependencies between instructions.
 
 One Run is limited to 10,000 attempted instructions. A loop such as the following pauses at that limit without freezing the window:
 
